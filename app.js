@@ -3,15 +3,14 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, onSnapshot, serverTimestamp, writeBatch, getCountFromServer, increment, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { DEMO, DEMO_SEASON, DEMO_T0 } from "./demo.js?v=202611271801";
-import { AIJudge } from "./aijudge.js?v=202611271801";
+import { DEMO, DEMO_SEASON } from "./demo.js?v=202612010940";
+import { AIJudge } from "./aijudge.js?v=202612010940";
 
-// Presentation demo: a fictional season frozen at "8강 진행 중". ?demo=0 turns it off (remembered), ?demo=1 back on.
+// Presentation demo: fictional December season on the real clock (1주차 live) + last month's results. ?demo=0 turns it off (remembered), ?demo=1 back on.
 const _dq = new URLSearchParams(location.search).get("demo");
 try { if (_dq === "0" || _dq === "1") localStorage.setItem("yvw_demo", _dq); } catch (e) { }
 const DEMO_ON = (() => { try { return localStorage.getItem("yvw_demo") !== "0"; } catch (e) { return true; } })();
-const _LOAD = Date.now();
-const NOW = () => (DEMO_ON ? new Date(DEMO_T0.getTime() + (Date.now() - _LOAD)) : new Date());
+const NOW = () => new Date();
 
 const fb = initializeApp({
   apiKey: "AIzaSyCF7gkbqOkLVTYYMZKZjdK7fK6sSK4Ail0",
@@ -269,6 +268,11 @@ async function route() {
 }
 window.addEventListener("hashchange", route);
 
+/* ---------------- live leaderboard (current qualifier week) ---------------- */
+function liveTable(rows, n = 1e9, compact = false) {
+  return `<table><tr><th>#</th><th>선수</th>${compact ? "" : "<th>박스</th>"}<th class="r">기록</th>${compact ? "" : `<th class="r">레이팅</th>`}</tr>${rows.slice(0, n).map((r, i) => `<tr class="${r.uid === S.user?.uid ? "me" : ""}"><td class="rk">${i + 1}</td><td><a href="#/u/${r.uid}">${esc(r.name)}</a>${r.defending ? `<span class="tag">디펜딩</span>` : ""}</td>${compact ? "" : `<td class="dim">${esc(r.box)}</td>`}<td class="r mono">${esc(r.score)}</td>${compact ? "" : `<td class="r mono">${r.rating}</td>`}</tr>`).join("")}</table>`;
+}
+
 /* ---------------- HOME ---------------- */
 async function home() {
   await loadMe();
@@ -311,6 +315,9 @@ async function home() {
     </a>`).join("")}
   </div>
 
+  ${DEMO_ON && S.season.current === "W1" ? `<div class="sec"><h2>${esc(STAGES[0].name)} · 실시간 순위</h2><a class="link" href="#/rank">전체 순위</a></div>
+  <div class="grid g2">${["M", "F"].map((g) => { const L = DEMO.live(g); return `<div class="card"><h3>${G[g]} TOP 5 <span class="pill">제출 ${L.rows.length} / ${L.entered}명</span></h3>${liveTable(L.rows, 5, true)}</div>`; }).join("")}</div>` : ""}
+
   <div class="sec"><h2>다음은 누구?</h2></div>
   <div class="card cta">
     ${S.me ? myStatusCard() : `<div class="vs"><span>You</span><span class="dim">vs</span><span>Who</span></div>
@@ -348,7 +355,7 @@ async function about() {
       <ul><li><b>1·2주차 WHO'S NEXT</b>온라인 예선. 주차 첫날 0시에 WOD 공개, 7일째 23:59 마감.</li>
       <li><b>3주차 16강 · 8강</b>영상 본선. 3주차 앞 3일은 16강, 뒤 4일은 8강.</li>
       <li><b>4주차 토요일 THE FINAL</b>오프라인 박스 결승. 하루에 준결승, 3·4위전, 결승을 치러요. WOD는 4주차가 시작될 때 공개돼서 한 번 시도해 보고 나올 수 있어요.</li></ul></section>
-    <section><h2>포드 & 도전</h2><p>접수가 마감되면 레이팅이 비슷한 4명이 한 포드로 묶여요. 주 1회, 나보다 최대 300점 위 선수에게 무료로 도전할 수 있어요. 기록은 마감 전까지 비공개예요.</p></section>
+    <section><h2>포드 & 도전</h2><p>접수가 마감되면 레이팅이 비슷한 4명이 한 포드로 묶여요. 주 1회, 나보다 최대 300점 위 선수에게 무료로 도전할 수 있어요. 기록은 제출하면 실시간 순위에 바로 올라가고, 포드 승패는 마감 후 확정돼요.</p></section>
     <section><h2>예선 포인트</h2><p>포드 승률과 전체 백분위를 합쳐 예선 포인트가 돼요. 2주 합산 상위 14명과 업셋 와일드카드 2명이 16강에 올라요. 미제출은 3패로 처리돼요.</p></section>
     <section><h2>레이팅</h2><p>모든 선수는 1500에서 시작해요. 이기면 오르고 지면 내려가요. 위로 도전해서 이기면 업셋 점수가 쌓이고, 업셋이 쌓이면 챔피언에게 도전할 수 있어요.</p></section>
     <section><h2>AI 심판</h2><p>휴대폰 카메라로 17개 관절을 추적해 렙을 세요. 측면에서 전신과 기구 모니터, 오늘의 코드가 보이게 찍어 YouTube 일부공개 링크로 제출해요. AI 판정 → 상대 선수 검토 → 관리자 확정 순서로 기록이 확정돼요.</p></section>
@@ -375,7 +382,6 @@ async function wod() {
   }
   res = await safeData(doc(db, "results", stKey));
   let resLabel = st.name;
-  if (!res && DEMO_ON) { res = DEMO.results("W2"); resLabel = "WHO'S NEXT 2"; }
   const statusLabel = { reg: "참가 접수 중 (일요일 마감)", live: "진행 중 · 기록 제출 가능", closed: "마감 · 결과 공개", wait: "준비 중" }[status] || status;
   const code = dailyCode();
   const T = sched(S.seasonId), now = NOW();
@@ -453,10 +459,13 @@ async function wod() {
   if (pod) {
     const mates = await Promise.all(pod.members.map(async (u) => { const d = await getDoc(doc(db, "users", u)); return { id: u, ...(d.data() || {}) }; }));
     const rrow = (u) => res?.rows?.find((r) => r.uid === u.id);
-    $("#podBox").innerHTML = `<div class="sec"><h2>내 포드 · ${esc(pod.label || pod.id.split("_").pop())}</h2><small>${status === "closed" ? "결과 공개" : "기록은 마감 전까지 비공개"}</small></div>
+    $("#podBox").innerHTML = `<div class="sec"><h2>내 포드 · ${esc(pod.label || pod.id.split("_").pop())}</h2><small>${status === "closed" ? "결과 공개" : "포드 승패는 마감 후 확정"}</small></div>
     <div class="pod">${mates.sort((a, b) => b.rating - a.rating).map((u) => { const r = rrow(u); return `<a class="pm" href="#/u/${u.id}"><div class="av">${initial(u.name)}</div><div class="sp"><b>${esc(u.name)}</b>${badgeFor(u)}<div class="dim" style="font-size:12px">${esc(u.box || "")}</div></div><span class="num">${Math.round(u.rating)}</span>${r ? `<span class="pill ${r.podW > r.podL ? "green" : ""}">${r.score} · ${r.podW}승 ${r.podL}패</span>` : u.id === S.user?.uid ? `<span class="pill blue">나</span>` : `<span class="pill">🔒</span>`}</a>`; }).join("")}</div>`;
   }
   if (res) renderResults(res, w, resLabel);
+  else if (DEMO_ON && st.kind === "qual" && status === "live") {
+    $("#resBox").innerHTML = `<div class="sec"><h2>${esc(st.name)} · 실시간 순위</h2><a class="link" href="#/rank">전체 순위</a></div><div class="grid g2">${["M", "F"].map((g) => { const L = DEMO.live(g); return `<div class="card"><h3>${G[g]} <span class="pill">제출 ${L.rows.length} / ${L.entered}명</span></h3>${liveTable(L.rows, 15, true)}</div>`; }).join("")}</div>`;
+  }
 }
 function dailyCode() { const d = new Date(); const n = (d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) * 7919 % 9000 + 1000; return "YW-" + n; }
 function submitPanel(w, sub, status, ch) {
@@ -545,7 +554,7 @@ async function rank(arg) {
   const g = arg === "F" ? "F" : (arg === "M" ? "M" : S.me?.gender || "M");
   const users = (await usersBy(g)).sort((a, b) => b.rating - a.rating);
   const stq = await getDocs(query(collection(db, "standings"), where("season", "==", S.seasonId), where("gender", "==", g)));
-  const st = (DEMO_ON ? DEMO.standings(g) : stq.docs.map((d) => d.data())).slice().sort((a, b) => b.qp - a.qp);
+  const st = stq.docs.map((d) => d.data()).sort((a, b) => b.qp - a.qp);
   const field = st.length;
   const top14 = new Set(st.slice(0, RULE.qualifiers).map((x) => x.uid));
   const wc = st.filter((x) => !top14.has(x.uid) && x.pctAvg >= 1 - RULE.wildcardPct).sort((a, b) => b.upsetScore - a.upsetScore).slice(0, RULE.wildcards);
@@ -553,9 +562,9 @@ async function rank(arg) {
   view.innerHTML = `
   <div class="row wrap"><div class="ph"><h1 class="pagehead">Ranking</h1><span class="ph-ko">랭킹</span></div><span class="sp"></span><div class="seg"><button class="${g === "M" ? "on" : ""}" onclick="location.hash='#/rank/M'">남자</button><button class="${g === "F" ? "on" : ""}" onclick="location.hash='#/rank/F'">여자</button></div></div>
   <div class="grid g2">
-    <div class="card"><h3>예선 포인트 · ${esc(S.season.title)} <span class="pill">${field}명</span></h3>
+    ${DEMO_ON && !st.length ? (() => { const L = DEMO.live(g); return `<div class="card"><h3>${esc(STAGES[stageIdx(S.season.current)].name)} 실시간 순위 <span class="pill">제출 ${L.rows.length} / ${L.entered}명</span></h3>${liveTable(L.rows)}</div>`; })() : `<div class="card"><h3>예선 포인트 · ${esc(S.season.title)} <span class="pill">${field}명</span></h3>
       ${st.length ? `<table><tr><th>#</th><th>선수</th><th class="r">예선P</th><th class="r">업셋점수</th><th></th></tr>${st.map((x, i) => `<tr class="${x.uid === S.user?.uid ? "me" : ""}"><td class="rk">${i + 1}</td><td><a href="#/u/${x.uid}">${esc(x.name)}</a></td><td class="r mono">${x.qp.toFixed(1)}</td><td class="r mono">${x.upsetScore ? Math.round(x.upsetScore) : "–"}</td><td class="r">${!x.pro && (top14.has(x.uid) || wcs.has(x.uid)) ? `<span class="pill">Pro 필요</span>` : top14.has(x.uid) ? `<span class="pill green">진출권</span>` : wcs.has(x.uid) ? `<span class="pill gold">와일드카드</span>` : ""}</td></tr>`).join("")}</table>` : `<div class="empty">아직 마감된 예선 주차가 없어요.</div>`}
-    </div>
+    </div>`}
     <div class="card"><h3>레이팅 (통산)</h3>
       ${users.length ? `<table><tr><th>#</th><th>선수</th><th>박스</th><th class="r">레이팅</th></tr>${users.slice(0, 100).map((u, i) => `<tr class="${u.id === S.user?.uid ? "me" : ""}"><td class="rk">${i + 1}</td><td><a href="#/u/${u.id}">${esc(u.name)}</a>${badgeFor(u)}</td><td class="dim">${esc(u.box || "")}</td><td class="r mono">${Math.round(u.rating)}</td></tr>`).join("")}</table>` : `<div class="empty">아직 선수가 없어요.</div>`}
     </div>
@@ -574,6 +583,7 @@ async function bracket(arg) {
   const preds = (S.user && (await safeData(doc(db, "predictions", S.seasonId + "_" + S.user.uid)))) || { picks: {} };
   view.innerHTML = `
   <div class="row wrap"><div class="ph"><h1 class="pagehead">Bracket</h1><span class="ph-ko">본선 대진</span></div><span class="sp"></span><div class="seg"><button class="${g === "M" ? "on" : ""}" onclick="location.hash='#/bracket/M'">남자</button><button class="${g === "F" ? "on" : ""}" onclick="location.hash='#/bracket/F'">여자</button></div></div>
+  ${S.season._bracketFrom ? `<p class="bk-from"><b>${esc(S.season._bracketFrom)} 결과</b> · 챔피언 남자 ${esc(DEMO.champions().M)} · 여자 ${esc(DEMO.champions().F)}<span class="dim"> · ${esc(S.season.title)} 16강 대진은 ${mdw(sched(S.seasonId).R16.open)} 공개</span></p>` : ""}
   <div class="card bkwrap"><div class="bk">${col("R16", 8, "16강")}${col("QF", 4, "8강")}${col("SF", 2, "준결승")}<div class="col"><h4>결승 · 3·4위전</h4>${(b.F || [[null, null, null]]).map(mt).join("")}${(b.P3 || [[null, null, null]]).map(mt).join("")}</div></div></div>
   <div class="grid g2" style="margin-top:8px">
     <div class="card"><h3>THE FINAL</h3><p style="font-size:24px;font-weight:500;margin:0">${esc(S.season.final.box)}</p><p class="muted" style="font-weight:500">${mdw(sched(S.seasonId).FINAL.sat)} · 준결승 13:00 · 3·4위전 16:00 · 결승 16:40</p><p class="muted">${esc(S.season.final.addr || "")}</p>${S.season.final.stream ? `<a class="btn red" href="${esc(S.season.final.stream)}" target="_blank" rel="noopener">무료 라이브</a>` : ""}</div>

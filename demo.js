@@ -1,20 +1,19 @@
-// YOU vs WHO — presentation demo data.
-// A deterministic, fictional season frozen at "8강 진행 중" (2026-12-19 15:00 KST) so every screen has
-// something to show. Nothing here is written to Firestore; real data, where it exists, still shows alongside.
-// All athletes, boxes and posts are invented.
+// YOU vs WHO — presentation demo data (all fictional: athletes, boxes, posts).
+// Runs on the real clock: December's series is live (1주차 온라인 예선 진행 중) with a live leaderboard,
+// and last month's (November) series is complete, so the bracket, champions and prediction league have history.
+// Nothing here is written to Firestore; real data, where it exists, still shows alongside.
 
 export const DEMO_SEASON = "2026-12";
-export const DEMO_T0 = new Date(2026, 11, 19, 15, 0, 0);   // local time
+export const DEMO_PREV = "2026-11";
 
-// ---- seeded RNG so the demo looks identical on every device
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const R = rng(20261219);
+const R = rng(20261202);
 const pick = (a) => a[Math.floor(R() * a.length)];
 
-const FAM = ["김", "이", "박", "최", "정", "강", "조", "윤", "장", "임", "한", "오", "서", "신", "권", "황", "안", "송", "류", "홍", "문", "배", "백", "노"];
-const MGIV = ["민준", "도윤", "지호", "현우", "준서", "건우", "우진", "선우", "서진", "민재", "태윤", "재원", "시우", "승현", "하준", "지훈", "은찬", "주원", "동현", "성민", "규민", "태호", "영재", "준혁", "상우", "한결", "다온", "로운", "이안", "윤호"];
-const FGIV = ["서윤", "지우", "하은", "민서", "지민", "수아", "예린", "채원", "다은", "유진", "소윤", "지아", "서연", "하린", "예은", "수빈", "나연", "가은", "윤서", "연우", "다인", "세아", "은솔", "시은", "아린", "보민"];
-const BOXES = ["블랙라인 박스", "아이언팩토리", "노스게이트 CF", "레드스톤 짐", "하이바 박스", "웨어하우스 07", "바벨클럽 서울", "그라운드제로 CF", "언더독 스테이션", "부산 오션블록", "대구 스틸하우스", "광주 코어랩"];
+const FAM = ["김", "이", "박", "최", "정", "강", "조", "윤", "장", "임", "한", "오", "서", "신", "권", "황", "안", "송", "류", "홍", "문", "배", "백", "노", "허", "유", "남", "심", "구", "전"];
+const MGIV = ["민준", "도윤", "지호", "현우", "준서", "건우", "우진", "선우", "서진", "민재", "태윤", "재원", "시우", "승현", "하준", "지훈", "은찬", "주원", "동현", "성민", "규민", "태호", "영재", "준혁", "상우", "한결", "다온", "로운", "이안", "윤호", "정우", "재민", "세훈", "형준", "진우", "찬영"];
+const FGIV = ["서윤", "지우", "하은", "민서", "지민", "수아", "예린", "채원", "다은", "유진", "소윤", "지아", "서연", "하린", "예은", "수빈", "나연", "가은", "윤서", "연우", "다인", "세아", "은솔", "시은", "아린", "보민", "주하", "혜원", "소율", "지수"];
+const BOXES = ["블랙라인 박스", "아이언팩토리", "노스게이트 CF", "레드스톤 짐", "하이바 박스", "웨어하우스 07", "바벨클럽 서울", "그라운드제로 CF", "언더독 스테이션", "부산 오션블록", "대구 스틸하우스", "광주 코어랩", "인천 하버짐", "대전 랩42"];
 
 function makePeople(g, n) {
   const used = new Set(), out = [];
@@ -22,115 +21,113 @@ function makePeople(g, n) {
     const nm = pick(FAM) + pick(g === "M" ? MGIV : FGIV);
     if (used.has(nm)) continue; used.add(nm);
     const ab = R();
-    out.push({ id: `d_${g}${out.length + 1}`, name: nm, gender: g, box: pick(BOXES), _ab: ab, _r: 1400 + Math.round(ab * 380 + R() * 80) });
+    out.push({ id: `d_${g}${out.length + 1}`, name: nm, gender: g, box: pick(BOXES), _ab: ab, _r: 1380 + Math.round(ab * 400 + R() * 90), _w: 0, _l: 0, _up: 0, _upScore: 0, _weeks: 4 + Math.floor(R() * 22) });
   }
   return out;
 }
-const MEN = makePeople("M", 52), WOMEN = makePeople("F", 40);
-
-// ---- two qualifier weeks with 4-person pods
+const MEN = makePeople("M", 110), WOMEN = makePeople("F", 84);
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-function week(people, key) {
-  // hidden ability so results are consistent across weeks, plus noise
-  const rows = people.map((p) => {
-    const perf = p._ab * 0.75 + R() * 0.25;
-    if (key === "W1") { const reps = Math.round(150 + perf * 120); return { p, perf, score: `${Math.floor(reps / 30)}R + ${reps % 30} (${reps})`, sortKey: -reps }; }
-    const capped = perf < 0.18; const t = Math.round(780 - perf * 300);
-    return { p, perf, score: capped ? `CAP + ${Math.round((0.18 - perf) * 120) + 3}` : fmtTime(t), sortKey: capped ? 780 + (0.18 - perf) * 120 : t };
-  }).sort((a, b) => a.sortKey - b.sortKey);
-  const n = rows.length;
-  rows.forEach((r, i) => { r.pct = 1 - i / (n - 1); });
-  // pods by previous rating order (4 each): pod wins = beaten pod mates
+
+function scoreOf(p, kind) {
+  const perf = Math.min(1, Math.max(0, p._ab * 0.78 + R() * 0.24));
+  if (kind === "AMRAP") { const reps = Math.round(140 + perf * 140); return { score: `${Math.floor(reps / 30)}R + ${reps % 30}`, reps, sortKey: -reps }; }
+  const capped = perf < 0.16, t = Math.round(780 - perf * 310);
+  return { score: capped ? `CAP + ${Math.round((0.16 - perf) * 140) + 4}` : fmtTime(t), sortKey: capped ? 780 + (0.16 - perf) * 140 : t };
+}
+function playWeek(people, kind) {
+  const rows = people.map((p) => ({ p, ...scoreOf(p, kind) })).sort((a, b) => a.sortKey - b.sortKey);
+  rows.forEach((r, i) => (r.pct = 1 - i / (rows.length - 1)));
   const byRating = [...rows].sort((a, b) => b.p._r - a.p._r);
   for (let i = 0; i < byRating.length; i += 4) {
     const pod = byRating.slice(i, i + 4);
-    pod.forEach((r) => { r.podW = pod.filter((o) => o !== r && o.sortKey > r.sortKey).length; r.podL = pod.length - 1 - r.podW; r.upset = r.podW > 0 && pod.some((o) => o.sortKey > r.sortKey && o.p._r > r.p._r + 60); });
+    pod.forEach((r) => { r.podW = pod.filter((o) => o !== r && o.sortKey > r.sortKey).length; r.podL = pod.length - 1 - r.podW; r.upset = pod.some((o) => o.sortKey > r.sortKey && o.p._r > r.p._r + 60); });
   }
   rows.forEach((r) => {
     r.qp = Math.round((r.podW / 3) * 50 + r.pct * 50);
-    const dr = Math.round((r.podW - 1.5) * 14 + (r.upset ? 10 : 0));
-    r.p._r += dr; r.dr = dr;
-    r.p._up = (r.p._up || 0) + (r.upset ? 1 : 0);
-    r.p._w = (r.p._w || 0) + r.podW; r.p._l = (r.p._l || 0) + r.podL;
-    r.p._upScore = (r.p._upScore || 0) + (r.upset ? 40 + Math.round(R() * 40) : 0);
+    r.p._r += Math.round((r.podW - 1.5) * 14 + (r.upset ? 10 : 0)); r.p._w += r.podW; r.p._l += r.podL;
+    if (r.upset) { r.p._up += 1; r.p._upScore += 40 + Math.round(R() * 40); }
   });
-  return rows.map((r) => ({ uid: r.p.id, name: r.p.name, gender: r.p.gender, score: r.score, sortKey: r.sortKey, podW: r.podW, podL: r.podL, pct: r.pct, qp: r.qp, dr: r.dr, upset: r.upset, flag: false }));
+  return rows;
 }
-const RES = {};
-for (const k of ["W1", "W2"]) RES[k] = { rows: [...week(MEN, k), ...week(WOMEN, k)] };
 
-// ---- standings (2-week total) and athlete profiles
-function standings(people) {
-  return people.map((p) => {
-    const w1 = RES.W1.rows.find((r) => r.uid === p.id), w2 = RES.W2.rows.find((r) => r.uid === p.id);
-    return { uid: p.id, name: p.name, gender: p.gender, season: DEMO_SEASON, qp: w1.qp + w2.qp, pctAvg: (w1.pct + w2.pct) / 2, upsetScore: p._upScore || 0, pro: true };
-  }).sort((a, b) => b.qp - a.qp);
-}
-const ST = { M: standings(MEN), F: standings(WOMEN) };
-// a few low finishers never subscribed (they would need Pro to advance)
-for (const g of ["M", "F"]) ST[g].slice(-8).forEach((x, i) => { if (i % 2) x.pro = false; });
-
-const ALL = [...MEN, ...WOMEN].map((p) => ({ id: p.id, name: p.name, gender: p.gender, box: p.box, rating: p._r, wins: p._w, losses: p._l, upsets: p._up, weeksPlayed: 6 + Math.floor(R() * 20), pro: true, demo: true }));
-
-// ---- bracket: R16 decided (two upsets), QF in progress
+// ---- November: two qualifier weeks → 16 per division → complete playoffs
 const ORDER = [[0, 15], [7, 8], [3, 12], [4, 11], [1, 14], [6, 9], [2, 13], [5, 10]];
-const UPSETS = { M: [1, 2], F: [3] };   // match indexes where the lower seed won
-const bracket = {}, names = {}, seeds = {};
-for (const g of ["M", "F"]) {
-  const top = ST[g].filter((x) => x.pro).slice(0, 14), topSet = new Set(top.map((x) => x.uid));
-  const wc = ST[g].filter((x) => x.pro && !topSet.has(x.uid)).sort((a, b) => b.upsetScore - a.upsetScore).slice(0, 2);
-  const field = [...top, ...wc];
-  seeds[g] = {}; field.forEach((x, i) => { seeds[g][x.uid] = i + 1; names[x.uid] = x.name; });
-  const r16 = ORDER.map(([a, b], i) => { const A = field[a].uid, B = field[b].uid; return [A, B, UPSETS[g].includes(i) ? B : A]; });
-  const qf = []; for (let i = 0; i < 8; i += 2) qf.push([r16[i][2], r16[i + 1][2], null]);
-  bracket[g] = { R16: r16, QF: qf };
+const bracket = {}, names = {}, seeds = {}, champs = {};
+for (const [g, people] of [["M", MEN], ["F", WOMEN]]) {
+  const w1 = playWeek(people, "AMRAP"), w2 = playWeek(people, "TIME");
+  const qp = new Map(); [...w1, ...w2].forEach((r) => qp.set(r.p.id, (qp.get(r.p.id) || 0) + r.qp));
+  const st = people.map((p) => ({ p, qp: qp.get(p.id) })).sort((a, b) => b.qp - a.qp);
+  const top = st.slice(0, 14), set = new Set(top.map((x) => x.p.id));
+  const wc = st.filter((x, i) => !set.has(x.p.id) && i < st.length * 0.3).sort((a, b) => b.p._upScore - a.p._upScore).slice(0, 2);
+  const field = [...top, ...wc].map((x) => x.p);
+  seeds[g] = {}; field.forEach((p, i) => { seeds[g][p.id] = i + 1; names[p.id] = p.name; });
+  const play = (a, b) => (a._ab + R() * 0.35 > b._ab + R() * 0.35 ? a : b);
+  const byId = (id) => field.find((p) => p.id === id);
+  const r16 = ORDER.map(([a, b]) => { const A = field[a], B = field[b]; return [A.id, B.id, play(A, B).id]; });
+  const round = (prev) => { const out = []; for (let i = 0; i < prev.length; i += 2) { const A = byId(prev[i][2]), B = byId(prev[i + 1][2]); out.push([A.id, B.id, play(A, B).id]); } return out; };
+  const qf = round(r16), sf = round(qf), fin = round(sf);
+  const losers = sf.map((m) => (m[2] === m[0] ? m[1] : m[0]));
+  const p3 = [[losers[0], losers[1], play(byId(losers[0]), byId(losers[1])).id]];
+  bracket[g] = { R16: r16, QF: qf, SF: sf, F: fin, P3: p3 };
+  champs[g] = byId(fin[0][2]);
 }
 
-// ---- community
-const ago = (min) => ({ seconds: Math.floor((DEMO_T0.getTime() - min * 60000) / 1000) });
+// ---- profiles after November
+const ALL = [...MEN, ...WOMEN].map((p) => ({ id: p.id, name: p.name, gender: p.gender, box: p.box, rating: p._r, wins: p._w, losses: p._l, upsets: p._up, weeksPlayed: p._weeks + 2, pro: R() < 0.55, demo: true, _ab: p._ab }));
 const U = (id) => ALL.find((u) => u.id === id);
-const seedOf = (g, id) => seeds[g][id];
-const mUp1 = bracket.M.R16[1], mUp2 = bracket.M.R16[2], fUp = bracket.F.R16[3];          // the three upsets
-const mChamp = U(ST.M[0].uid), fChamp = U(ST.F[1].uid);                                    // defending champions
-const qfM = U(bracket.M.QF[3][1]), qfF = U(bracket.F.QF[0][1]);
-const outF = U(ST.F[ST.F.length - 6].uid), outM = U(ST.M[ST.M.length - 10].uid);           // did not qualify
-const FEED = [
-  [qfM, "8강 오버헤드 스쿼트 61kg 15개씩 3라운드… 결국 어깨 버티기 싸움이네요. 내일 아침에 바로 찍습니다.", 18],
-  [U(fUp[2]), `${seedOf("F", fUp[2])}번 시드로 올라가서 16강에서 ${seedOf("F", fUp[0])}번 시드 잡았어요!! 바 머슬업 마지막 라운드에서 안 끊긴 게 컸어요 🙌`, 42],
-  [{ id: "fan1", name: "성수동 러너" }, "블랙라인 박스 결승 현장 관람 신청 언제 열리나요? 지난달엔 금방 마감됐던데", 66],
-  [mChamp, "디펜딩 자리 지키러 갑니다. 8강 상대 기록 보니까 HSPU가 빠르던데 긴장되네요.", 95],
-  [outF, "예선 2주차 파워 클린 48kg인데도 마지막 라운드에 손목 터지는 줄 ㅋㅋ 다음 달엔 꼭 16강 간다", 130],
-  [{ id: "fan2", name: "아이언팩토리 코치" }, "우리 박스에서 이번 달 16강 진출자가 나왔습니다. 다들 고생 많았어요. 8강 영상도 같이 찍어 줄게요!", 175],
-  [U(mUp2[2]), `${seedOf("M", mUp2[2])}번 시드였는데 16강에서 ${seedOf("M", mUp2[0])}번 시드 이겼습니다. 업셋 점수 쌓아서 다음 달엔 챔피언한테 도전해 볼게요`, 240],
-  [qfF, "8강 박스 점프오버 남자 24인치, 여자 20인치 맞죠? 공지 다시 확인했어요", 300],
-  [{ id: "fan3", name: "크로스핏 입문 3개월" }, "예선 1주차 처음 나가봤는데 포드에서 1승 했어요. 이런 대회 처음이라 재밌네요", 410],
-  [outM, "AI 심판 렙 카운트 생각보다 정확하네요. 토투바 하나 안 쳐준 거 다시 보니까 진짜 발이 안 닿았음…", 520],
-  [{ id: "fan5", name: "윤채원" }, "예측 리그 16강 7/8 맞췄다 ㅎㅎ 순위표 1등 찍음", 690],
-  [fChamp, "여자부 디펜딩 챔피언으로 8강 갑니다. 이번 달 결승도 블랙라인에서 만나요!", 760],
-  [U(mUp1[2]), `16강 ${seedOf("M", mUp1[0])}번 시드랑 1대1, 마지막 라운드에서 뒤집었습니다. 영상 다시 봐도 소름`, 880],
-  [{ id: "fan4", name: "부산 오션블록" }, "부산에서도 결승 보러 올라갑니다. 라이브 중계도 해 주시나요?", 1020],
-].map(([u, text, min], i) => ({ id: "dfeed" + i, uid: u.id, name: u.name, text, at: ago(min) }));
-const PRED = ["윤채원", "성수동 러너", mChamp.name, "아이언팩토리 코치", qfF.name, "한로운", "부산 오션블록", outF.name, "김태호", "오세아", outM.name, "크로스핏 입문 3개월"].map((name, i) => ({ name, uid: "dp" + i, pts: [75, 70, 65, 65, 60, 55, 55, 50, 45, 40, 35, 30][i] }));
-// champions are this month's top seeds by qualifier points, so mark them
-mChamp.defending = true; fChamp.defending = true;
+for (const g of ["M", "F"]) { const c = U(champs[g].id); c.defending = true; }
+Object.keys(names).forEach((id) => (U(id).pro = true));
 
-// ---- public API
+// ---- December 1주차 (WHO'S NEXT 1) live: about two thirds have submitted so far
+const LIVE = {};
+for (const g of ["M", "F"]) {
+  const ppl = ALL.filter((u) => u.gender === g);
+  const sub = ppl.filter((u) => u.defending || R() < 0.64);
+  const rows = sub.map((u) => ({ uid: u.id, name: u.name, box: u.box, rating: Math.round(u.rating), defending: !!u.defending, ...scoreOf(u, "AMRAP") })).sort((a, b) => a.sortKey - b.sortKey);
+  LIVE[g] = { rows, entered: ppl.length };
+}
+
+// ---- community (minutes before page load, so it always reads as "today")
+const T = Date.now();
+const ago = (min) => ({ seconds: Math.floor((T - min * 60000) / 1000) });
+const lv = (g, i) => U(LIVE[g].rows[i].uid);
+const other = (m) => (m[2] === m[0] ? m[1] : m[0]);
+const finLoser = (g) => U(other(bracket[g].F[0]));
+const r16up = (g) => bracket[g].R16.find((m) => seeds[g][m[2]] > seeds[g][other(m)] + 3);
+const upM = r16up("M"), upF = r16up("F");
+const FEED = [
+  [lv("M", 0), `1주차 첫날 바로 찍었어요. ${LIVE.M.rows[0].score} — 로우에서 칼로리 욕심낸 게 끝까지 먹혔네요.`, 14],
+  [lv("F", 2), "토투바 10개 끊지 않고 가는 게 관건이었어요. 3라운드부터 손바닥 불남 🔥", 37],
+  [{ id: "fan1", name: "성수동 러너" }, "실시간 순위 보는 재미가 있네요. 우리 박스 코치님 지금 남자 상위권!", 58],
+  [U(champs.M.id), "11월 챔피언으로 12월도 갑니다. 이번엔 와일드카드 업셋 조심해야겠어요 😅", 92],
+  [lv("M", 7), "AI 심판 렙 카운트 생각보다 정확하네요. 덤벨 스내치 머리 위에서 멈춤 안 한 거 하나 안 쳐줌… 인정합니다", 125],
+  [{ id: "fan2", name: "아이언팩토리 코치" }, "오늘 저녁 7시에 박스에서 1주차 단체 촬영해요. 회원분들 삼각대 챙겨 오세요!", 160],
+  [U(champs.F.id), "여자부 디펜딩 챔피언 자리 지키러 왔습니다. 12월 결승 블랙라인에서 다시 만나요!", 210],
+  [upM ? U(upM[2]) : lv("M", 11), upM ? `11월 16강에서 ${seeds.M[upM[2]]}번 시드로 ${seeds.M[other(upM)]}번 시드 잡았던 게 아직도 생생합니다. 이번 달도 업셋 노려요` : "이번 달은 꼭 16강 간다", 280],
+  [{ id: "fan3", name: "크로스핏 입문 3개월" }, "예선 처음 나가봐요. 12분 AMRAP인데 5라운드만 해도 포드에서 이길 수 있을까요?", 340],
+  [finLoser("M"), "11월 결승에서 아쉽게 졌는데, 영상 다시 보니 스내치 터치앤고에서 갈렸네요. 12월엔 결승에서 갚아 줍니다", 520],
+  [upF ? U(upF[2]) : lv("F", 9), upF ? `11월 16강에서 ${seeds.F[upF[2]]}번 시드로 올라가서 ${seeds.F[other(upF)]}번 시드를 잡았어요. 이번 달은 정규 진출권 노립니다` : "이번 달은 정규 진출권 노립니다", 760],
+  [{ id: "fan4", name: "부산 오션블록" }, "12월 결승 26일 토요일 맞죠? 부산에서도 단체로 올라갑니다", 980],
+].map(([u, text, min], i) => ({ id: "dfeed" + i, uid: u.id, name: u.name, text, at: ago(min) }));
+const PRED = ["윤채원", "성수동 러너", champs.M.name, "아이언팩토리 코치", lv("F", 4).name, "한로운", "부산 오션블록", lv("M", 15).name, "김태호", "오세아", lv("F", 20).name, "크로스핏 입문 3개월"]
+  .map((name, i) => ({ name, uid: "dp" + i, pts: [95, 90, 85, 80, 75, 70, 70, 65, 60, 55, 45, 30][i] }));
+
 export const DEMO = {
   season(base) {
     return {
-      ...base, id: DEMO_SEASON, title: "2026년 12월 시리즈", current: "QF",
-      status: { W1: "closed", W2: "closed", R16: "closed", QF: "live", FINAL: "wait" },
-      bracket, bracketNames: names, bracketSeeds: seeds,
-      final: { ...base.final, box: "블랙라인 박스 · 서울 성수", addr: "", sponsors: 1500000 },
+      ...base, id: DEMO_SEASON, title: "2026년 12월 시리즈", current: "W1",
+      status: { W1: "live", W2: "wait", R16: "wait", QF: "wait", FINAL: "wait" },
+      bracket, bracketNames: names, bracketSeeds: seeds, _bracketFrom: "2026년 11월 시리즈",   // last month's, complete
+      final: { ...base.final, box: "블랙라인 박스 · 서울 성수", sponsors: 1500000 },
       _demo: true,
     };
   },
-  counts: { users: 312, pro: 96, viewer: 184, boxes: 8, boost: 412000 },
+  counts: { users: MEN.length + WOMEN.length, pro: ALL.filter((u) => u.pro).length, viewer: 176, boxes: 7, boost: 238000 },
   users: (g) => ALL.filter((u) => u.gender === g),
-  user: (id) => ALL.find((u) => u.id === id) || null,
-  standings: (g) => ST[g],
-  results: (k) => RES[k] || null,
+  user: (id) => U(id) || null,
+  live: (g) => LIVE[g],
+  champions: () => ({ M: champs.M.name, F: champs.F.name }),
   feed: FEED,
   predictions: PRED,
-  boosts: (id) => (id.endsWith("1") ? 85000 : id.endsWith("3") ? 42000 : 12000),
+  boosts: (id) => (U(id)?.defending ? 120000 : names[id] ? 35000 : 6000),
 };
