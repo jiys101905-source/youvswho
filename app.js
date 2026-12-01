@@ -3,8 +3,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, onSnapshot, serverTimestamp, writeBatch, getCountFromServer, increment, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { DEMO, DEMO_SEASON } from "./demo.js?v=202612012053";
-import { AIJudge } from "./aijudge.js?v=202612012053";
+import { DEMO, DEMO_SEASON } from "./demo.js?v=202612012058";
+import { AIJudge } from "./aijudge.js?v=202612012058";
 
 // Presentation demo: fictional December season on the real clock (1주차 live) + last month's results. ?demo=0 turns it off (remembered), ?demo=1 back on.
 const _dq = new URLSearchParams(location.search).get("demo");
@@ -375,7 +375,7 @@ async function home() {
   view.innerHTML = `
   <section class="slider" id="slider" aria-roledescription="carousel">
     <div class="slides" id="slides">
-      <div class="hero slide" aria-label="1 / 2">
+      <div class="hero slide" aria-label="1 / 3">
         <img src="assets/kf3/b_point.jpg" alt="" fetchpriority="high">
         <div class="in">
           <h1>Underdogs<br>challenge<br>top dogs</h1>
@@ -384,7 +384,7 @@ async function home() {
           <a class="btn onimg" href="#/schedule">도전하기</a>
         </div>
       </div>
-      <div class="hero slide" aria-label="2 / 2">
+      <div class="hero slide" aria-label="2 / 3">
         <img src="assets/kf3/n_shake.jpg" alt="" loading="lazy">
         <div class="in">
           <div class="kicker">${esc(s.title)} 상금</div>
@@ -393,9 +393,13 @@ async function home() {
           <a class="btn onimg" href="#/about">자세히</a>
         </div>
       </div>
+      <div class="hero slide film" aria-label="3 / 3">
+        <video id="promo" src="assets/promo_720.mp4?v=1" poster="assets/promo_poster.jpg" muted loop playsinline preload="none"></video>
+        <button class="btn onimg promo-snd" id="promoSnd">소리 켜기 · 풀 영상</button>
+      </div>
     </div>
     <button class="sl-btn prev" aria-label="이전" id="slPrev">‹</button><button class="sl-btn next" aria-label="다음" id="slNext">›</button>
-    <div class="dots" id="dots"><button aria-label="1번 슬라이드" class="on"></button><button aria-label="2번 슬라이드"></button></div>
+    <div class="dots" id="dots"><button aria-label="1번 슬라이드" class="on"></button><button aria-label="2번 슬라이드"></button><button aria-label="3번 슬라이드"></button></div>
   </section>
 
   <div class="sec"><h2>${esc(s.title)}</h2></div>
@@ -424,6 +428,11 @@ async function home() {
   </footer>`;
   const cj = $("#ctaJoin"); if (cj) cj.onclick = () => authModal("join");
   if ($("#vsx")) upsetWatch();
+  const pv = $("#promo");
+  if (pv) {
+    new IntersectionObserver((es) => es.forEach((e) => (e.intersectionRatio > .6 ? pv.play().catch(() => { }) : pv.pause())), { threshold: [0, .6, 1] }).observe(pv);
+    $("#promoSnd").onclick = () => modal(`<video src="assets/promo_720.mp4?v=1" controls autoplay playsinline style="width:100%;display:block;background:#000"></video>`, true);
+  }
   // slider: swipe (scroll-snap), arrows, dots, auto-advance
   const sl = $("#slides"), dots = [...document.querySelectorAll("#dots button")];
   const go = (i) => sl.scrollTo({ left: i * sl.clientWidth, behavior: "smooth" });
@@ -433,7 +442,7 @@ async function home() {
   $("#slPrev").onclick = () => go(Math.max(0, idx() - 1));
   $("#slNext").onclick = () => go(Math.min(dots.length - 1, idx() + 1));
   let paused = false; $("#slider").onmouseenter = () => (paused = true); $("#slider").onmouseleave = () => (paused = false);
-  const iv = setInterval(() => { if (!paused && !document.hidden) go((idx() + 1) % dots.length); }, 7000);
+  let film = 0; const iv = setInterval(() => { if (paused || document.hidden) return; if (idx() === 2 && ++film < 3) return; film = 0; go((idx() + 1) % dots.length); }, 7000);
   S.unsub.push(() => clearInterval(iv));
   tickCountdowns();
 }
