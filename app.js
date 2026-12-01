@@ -3,8 +3,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, onSnapshot, serverTimestamp, writeBatch, getCountFromServer, increment, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { DEMO, DEMO_SEASON } from "./demo.js?v=202612012125";
-import { AIJudge } from "./aijudge.js?v=202612012125";
+import { DEMO, DEMO_SEASON } from "./demo.js?v=202612012126";
+import { AIJudge } from "./aijudge.js?v=202612012126";
 
 // Presentation demo: fictional December season on the real clock (1주차 live) + last month's results. ?demo=0 turns it off (remembered), ?demo=1 back on.
 const _dq = new URLSearchParams(location.search).get("demo");
@@ -484,30 +484,62 @@ async function home() {
 
 /* ---------------- ABOUT ---------------- */
 async function about() {
-  const P = await poolNumbers(), T = sched(S.seasonId);
-  const ch = (img, en, ko, body, extra = "") => `<section class="st"><div class="st-stick"><img class="st-bg" src="assets/kf3/${img}.jpg" alt=""><div class="st-shade"></div>
-    <div class="st-txt"><h2>${en}</h2><p class="st-ko">${ko}</p>${body ? `<p class="st-body">${body}</p>` : ""}${extra}</div></div></section>`;
-  view.innerHTML = `<div class="story">
-  ${ch("b_entr", "Every top dog<br>was an underdog.", "모든 탑독은 언더독이었다.", "YOU vs WHO는 언더독이 탑독에게 도전하는 크로스핏 1대1 챌린지예요. 매달 한 시리즈. 누구든 예선부터 결승 무대까지.", `<span class="st-hint">SCROLL</span>`)}
-  ${ch("n_bike", "One month.<br>Four weeks.", "한 달, 네 주.", "", `<ol class="st-weeks">
+  const P = await poolNumbers(), T = sched(S.seasonId), NF = 204;
+  const CH = [   // [from frame, to frame, html]
+    [1, 26, `<span class="sc-k">YOU vs WHO</span><h2>Every top dog<br>was an underdog.</h2><p class="sc-ko">모든 탑독은 언더독이었다.</p><span class="st-hint">SCROLL</span>`],
+    [27, 48, `<span class="sc-k">WHAT</span><h2>1 vs 1.<br>Every month.</h2><p class="sc-ko">크로스핏 1대1 챌린지</p><p class="sc-b">박스도, 지역도, 경력도 상관없어요. 매달 새 시리즈가 열리고 누구든 온라인 예선부터 시작해 오프라인 결승 무대까지 올라갈 수 있어요. 언더독이 탑독을 이기는 순간을 모두가 실시간으로 지켜봐요.</p>`],
+    [49, 70, `<span class="sc-k">HOW</span><h2>One month.<br>Four weeks.</h2><ol class="sc-weeks">
       <li><em>W1</em><b>WHO'S NEXT 1</b><span>온라인 예선 · ${md(T.W1.open)}–${md(T.W1.close)}</span></li>
       <li><em>W2</em><b>WHO'S NEXT 2</b><span>온라인 예선 · ${md(T.W2.open)}–${md(T.W2.close)}</span></li>
-      <li><em>W3</em><b>TOP 16 · TOP 8</b><span>영상 본선 · ${md(T.R16.open)}–${md(T.QF.close)}</span></li>
-      <li><em>W4</em><b>THE FINAL</b><span>오프라인 결승 · ${mdw(T.FINAL.sat)}</span></li></ol>`)}
-  ${ch("n_watch", "Pick your<br>top dog.", "도전.", "주 1회, 통산 순위에서 나보다 최대 10계단 위 선수를 지목할 수 있어요. 그 주 기록이 더 좋으면 업셋. 이게 전부예요.")}
-  ${ch("b_grip", "Film it.<br>Prove it.", "기록과 영상 제출.", "오늘의 코드를 비추고, 끊김 없이 찍고, 내 YouTube에 올려 링크만 보내요. 심사자가 영상을 보고 렙과 무브먼트를 판정해요.", `<a class="btn st-btn" href="#/schedule">제출하러 가기</a>`)}
-  ${ch("n_mu1", "Earn<br>your spot.", "16강으로 가는 길.", "1주차 순위와 2주차 순위를 더해 낮은 순서대로 14명, 그리고 업셋을 가장 많이 만든 2명이 16강에 올라요.", `<div class="st-nums"><div><b>14</b><span>합산 순위 상위</span></div><div><b>+2</b><span>업셋 와일드카드</span></div><div><b>10</b><span>도전 가능 계단</span></div></div>`)}
-  ${ch("n_shake", "Win it all.", "상금.", "선수 Pro 구독료의 40%, 팬 부스트, 스폰서가 모여 상금이 돼요. 우승 45% · 준우승 20% · 3위 9% · 4위 6% · 8강 3% · 16강 1%.", `<div class="st-pool"><span>현재 상금</span><b>${won(P.pool)}</b></div>`)}
-  ${ch("b_roar", "Who's next?", "다음은 누구?", "", `<a class="btn st-btn" href="#/schedule">도전하기</a><p class="st-note">대학 프로젝트로 설계된 서비스예요. 결제는 데모이며 실제로 청구되지 않아요.</p>`)}
-  </div>`;
-  const secs = [...document.querySelectorAll(".st")];
-  const onScroll = () => {
-    if (!document.body.contains(secs[0])) { window.removeEventListener("scroll", onScroll); return; }
-    const vh = innerHeight;
-    secs.forEach((s) => { const r = s.getBoundingClientRect(), p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - vh)));
-      s.style.setProperty("--p", p.toFixed(3)); s.classList.toggle("in", r.top < vh * 0.55 && r.bottom > vh * 0.45); });
+      <li><em>W3</em><b>TOP 16 · TOP 8</b><span>1대1 영상 본선 · ${md(T.R16.open)}–${md(T.QF.close)}</span></li>
+      <li><em>W4</em><b>THE FINAL</b><span>오프라인 결승 · ${mdw(T.FINAL.sat)}</span></li></ol>`],
+    [71, 86, `<span class="sc-k">CHALLENGE</span><h2>Pick your<br>top dog.</h2><p class="sc-ko">도전과 업셋</p><p class="sc-b">주 1회, 통산 순위에서 나보다 최대 <b>10계단 위</b> 선수를 지목해요. 그 주 기록이 더 좋으면 <b>업셋</b>. 규칙은 이게 전부예요.</p>`],
+    [87, 110, `<span class="sc-k">SUBMIT</span><h2>Film it.<br>Prove it.</h2><div class="sc-steps"><div><em>01</em><b>오늘의 코드</b><span>종이에 써서 첫 3초에 비추기</span></div><div><em>02</em><b>원테이크 촬영</b><span>끊김 없이, 몸 전체와 장비가 보이게</span></div><div><em>03</em><b>YouTube 업로드</b><span>공개 · 일부공개 · 비공개 모두 OK</span></div><div><em>04</em><b>링크 제출</b><span>심사자가 렙과 무브먼트를 판정</span></div></div>`],
+    [111, 126, `<span class="sc-k">QUALIFY</span><h2>Earn<br>your spot.</h2><p class="sc-ko">16강으로 가는 길</p><div class="st-nums"><div><b>14</b><span>1·2주차 순위 합산 상위</span></div><div><b>+2</b><span>업셋 최다 와일드카드</span></div></div><p class="sc-b">예선은 무료. 16강부터는 선수 Pro(${won(RULE.pro)}/월)로 출전해요.</p>`],
+    [127, 148, `<span class="sc-k">PRIZE</span><h2>Win it all.</h2><div class="st-pool"><span>현재 상금</span><b>${won(P.pool)}</b></div><p class="sc-b">선수 Pro 구독료의 40% + 팬 부스트 + 스폰서. 남녀 디비전 절반씩<br>우승 45% · 준우승 20% · 3위 9% · 4위 6% · 8강 3% · 16강 1%</p>`],
+    [149, 168, `<span class="sc-k">THE FINAL</span><h2>One day.<br>One box.</h2><p class="sc-ko">${mdw(T.FINAL.sat)} · ${esc(S.season.final.box)}</p><div class="sc-steps three"><div><em>13:00</em><b>준결승</b><span>Event 1</span></div><div><em>16:00</em><b>3·4위전</b><span>Event 2</span></div><div><em>16:40</em><b>결승</b><span>Event 2</span></div></div><p class="sc-b">결승 WOD는 4주차 첫날 공개돼요. 미리 시도해 보고 무대에 올라요.</p>`],
+    [172, 204, `<span class="sc-k">YOUR TURN</span><h2>Who's next?</h2><p class="sc-ko">지켜볼 건가, 도전할 건가.</p><a class="btn st-btn" href="#/schedule">도전하기</a>`],
+  ];
+  view.innerHTML = `<div class="story scrub" id="scrub">
+    <div class="sc-stick"><canvas id="scv"></canvas><div class="st-shade"></div>
+      ${CH.map((c, i) => `<div class="sc-txt" data-i="${i}">${c[2]}</div>`).join("")}
+      <div class="sc-bar"><i id="scBar"></i></div>
+    </div>
+  </div>
+  <section class="about-more">
+    <div class="ph"><h2 class="pagehead" style="font-size:clamp(48px,7vw,96px)">FAQ</h2><span class="ph-ko">자주 묻는 질문</span></div>
+    <div class="faq">${[
+      ["처음인데 참가해도 되나요?", "네. 예선은 누구나 무료예요. 첫 기록을 내면 바로 순위에 올라가고, 다음 달부터는 그 순위로 도전 상대를 고를 수 있어요."],
+      ["영상은 어떻게 내나요?", "내 YouTube 계정에 올리고 링크만 붙여 넣으면 돼요. 일부공개를 추천해요. 비공개로 올렸다면 심사 계정에 공유해 주세요."],
+      ["기록은 누가 확인하나요?", "심사자가 영상을 보고 렙 수와 무브먼트 기준을 판정해요. 오늘의 코드가 보이지 않거나 중간에 끊긴 영상은 인정되지 않아요."],
+      ["업셋은 정확히 뭔가요?", "통산 순위에서 나보다 위인 선수를 미리 지목하고, 그 주 기록으로 이기는 거예요. 업셋이 가장 많은 2명은 와일드카드로 16강에 가요."],
+      ["상금은 어떻게 정해지나요?", "선수 Pro 구독료의 40%, 팬 부스트, 스폰서 금액이 모여요. 홈 화면 상단에서 실시간으로 바뀌는 금액을 볼 수 있어요."],
+      ["결승은 어디서 하나요?", "매달 개최 박스를 모집해요. 12월 결승은 ${esc(S.season.final.box)}에서 ${mdw(T.FINAL.sat)}에 열려요."],
+    ].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>
+    <p class="dim" style="font-size:13px;margin-top:40px">YOU vs WHO는 대학 프로젝트로 설계된 서비스예요. 결제는 데모이며 실제로 청구되지 않아요. 영상의 인물과 장소는 AI로 생성한 가상의 장면이에요.</p>
+  </section>`;
+  // frames: first one now, the rest in the background
+  const imgs = new Array(NF), cv = $("#scv"), cx = cv.getContext("2d");
+  const load = (i) => new Promise((ok) => { const im = new Image(); im.onload = () => { imgs[i] = im; ok(); }; im.onerror = ok; im.src = `assets/scrub/f${String(i + 1).padStart(3, "0")}.jpg`; });
+  let cur = -1;
+  const draw = (i) => {
+    let k = i; while (k > 0 && !imgs[k]) k--; const im = imgs[k]; if (!im) return;
+    const W = cv.width = cv.clientWidth * devicePixelRatio, H = cv.height = cv.clientHeight * devicePixelRatio;
+    const r = Math.max(W / im.width, H / im.height), w = im.width * r, h = im.height * r;
+    cx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
   };
-  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  const sec = $("#scrub"), txts = [...document.querySelectorAll(".sc-txt")];
+  const onScroll = () => {
+    if (!document.body.contains(sec)) { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); return; }
+    const r = sec.getBoundingClientRect(), p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
+    const f = Math.min(NF - 1, Math.floor(p * NF));
+    if (f !== cur) { cur = f; draw(f); }
+    txts.forEach((t, i) => t.classList.toggle("on", f + 1 >= CH[i][0] && f + 1 <= CH[i][1]));
+    $("#scBar").style.width = (p * 100).toFixed(1) + "%";
+  };
+  await load(0); onScroll(); draw(0);
+  window.addEventListener("scroll", onScroll, { passive: true }); window.addEventListener("resize", () => { cur = -1; onScroll(); });
+  (async () => { for (let i = 1; i < NF; i += 4) await Promise.all([i, i + 1, i + 2, i + 3].filter((k) => k < NF).map(load)); cur = -1; onScroll(); })();
 }
 
 function myStatusCard() {
