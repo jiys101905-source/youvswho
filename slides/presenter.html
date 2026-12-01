@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[발표자용] YOU vs WHO — 발표</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+@font-face { font-family: "AntonLocal"; src: url("Anton-Regular.ttf") format("truetype"); font-display: block; }
+:root {
+  --ink: #111111; --canvas: #ffffff; --cloud: #f5f5f5; --hair: #cacacb; --hair-soft: #e5e5e5;
+  --charcoal: #39393b; --ash: #4b4b4d; --mute: #707072; --stone: #9e9ea0; --live: #d30005;
+  --disp: "AntonLocal", "Anton", "Bebas Neue", Impact, sans-serif;
+  --ui: "Inter", "Noto Sans KR", "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #000; height: 100%; overflow: hidden; font-family: var(--ui); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+/* 1920 x 1080 stage, scaled to the window */
+#deck { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--canvas); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+.slide.on { opacity: 1; pointer-events: auto; }
+.dark { background: var(--ink); color: #fff; }
+
+/* shared pieces */
+.pad { position: absolute; inset: 88px 96px 80px; }
+.kick { font: 600 20px/1 var(--ui); letter-spacing: .18em; text-transform: uppercase; color: var(--mute); }
+.dark .kick, .camp .kick { color: var(--stone); }
+.h { font: 700 56px/1.2 var(--ui); letter-spacing: -.01em; margin-top: 18px; }
+.disp { font-family: var(--disp); font-weight: 400; text-transform: uppercase; line-height: .9; letter-spacing: 0; }
+.foot { position: absolute; left: 96px; right: 96px; bottom: 34px; display: flex; justify-content: space-between; font: 500 16px/1 var(--ui); color: var(--mute); }
+.dark .foot { color: var(--stone); }
+.camp .foot { color: #fff; }
+.cover .pad > .kick { color: #fff; font-size: 24px; }
+.close .kick { color: #fff !important; }
+.pill { display: inline-flex; align-items: center; height: 64px; padding: 0 36px; border-radius: 30px; font: 600 24px/1 var(--ui); }
+.pill.white { background: #fff; color: var(--ink); }
+.pill.black { background: var(--ink); color: #fff; }
+.pill.cloud { background: var(--cloud); color: var(--ink); }
+.src { font: 500 15px/1.5 var(--ui); color: var(--mute); }
+
+/* campaign tile: full-bleed photo, headline burned in */
+.camp { color: #fff; background: #000; }
+.camp > img.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.camp::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.45) 48%, rgba(0,0,0,.05) 100%); }
+.camp > *:not(img) { position: relative; z-index: 2; }
+.camp .pad, .camp .foot { position: absolute; z-index: 2; }
+
+/* 01 cover */
+.cover .yw { font-size: 250px; margin-top: 210px; }
+.cover .yw small { font-size: 110px; color: var(--stone); margin: 0 10px; }
+.cover .tag { font: 400 54px/1 var(--disp); text-transform: uppercase; margin-top: 30px; }
+.cover .ko { font: 700 40px/1.3 var(--ui); margin-top: 26px; }
+.cover .cta { position: absolute; left: 0; bottom: 0; }
+
+/* 02 film */
+.film video, .film img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+.film .hint { position: absolute; left: 96px; bottom: 60px; z-index: 3; }
+.film.playing .hint { display: none; }
+
+/* 03 crossfit */
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 56px; }
+.three figure img { width: 100%; height: 400px; object-fit: cover; display: block; background: var(--cloud); }
+.three figcaption { padding-top: 20px; }
+.three b { display: block; font: 700 38px/1.2 var(--ui); }
+.three span { display: block; font: 400 24px/1.5 var(--ui); color: var(--charcoal); margin-top: 6px; }
+.terms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 40px; }
+.terms > div { background: var(--cloud); padding: 26px 30px; }
+.terms b { font: 700 24px/1.3 var(--ui); display: block; }
+.terms span { font: 400 21px/1.45 var(--ui); color: var(--charcoal); }
+
+/* 04 wod */
+.wod { display: grid; grid-template-columns: 820px 1fr; gap: 72px; margin-top: 56px; }
+.wodcard { background: var(--ink); color: #fff; padding: 56px 60px; height: 700px; }
+.wodcard .disp { font-size: 112px; }
+.wodcard ul { list-style: none; margin-top: 44px; }
+.wodcard li { display: grid; grid-template-columns: 96px 1fr; padding: 26px 0; border-top: 1px solid #333; }
+.wodcard li em { font: 400 64px/1 var(--disp); font-style: normal; }
+.wodcard li b { font: 600 34px/1.2 var(--ui); display: block; }
+.wodcard li span { font: 400 22px/1.4 var(--ui); color: var(--stone); }
+.read { display: flex; flex-direction: column; gap: 0; }
+.read > div { padding: 38px 0; border-top: 1px solid var(--hair); }
+.read > div:last-child { border-bottom: 1px solid var(--hair); }
+.read small { font: 600 18px/1 var(--ui); color: var(--mute); letter-spacing: .1em; }
+.read b { display: block; font: 700 44px/1.2 var(--ui); margin-top: 12px; }
+.read span { display: block; font: 400 25px/1.5 var(--ui); color: var(--charcoal); margin-top: 8px; }
+
+/* 05 games season */
+.stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 56px; }
+.stages > div { background: var(--cloud); padding: 36px 34px; height: 290px; }
+.stages > div.last { background: var(--ink); color: #fff; }
+.stages .disp { font-size: 54px; }
+.stages b { display: block; font: 700 26px/1.2 var(--ui); margin-top: 18px; }
+.stages span { display: block; font: 400 22px/1.5 var(--ui); color: var(--charcoal); margin-top: 10px; }
+.stages .last span { color: var(--stone); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 56px; border-top: 1px solid var(--hair); }
+.stats > div { padding-top: 30px; }
+.stats b { font: 900 76px/1 var(--ui); letter-spacing: -.02em; }
+.stats span { display: block; font: 500 22px/1.4 var(--ui); color: var(--mute); margin-top: 12px; }
+.note { font: 600 26px/1.5 var(--ui); margin-top: 40px; }
+
+/* 06 problem */
+.prob { display: grid; grid-template-columns: 860px 1fr; gap: 80px; margin-top: 30px; }
+.prob .disp { font-size: 400px; }
+.prob .cap { font: 500 30px/1.4 var(--ui); color: var(--stone); margin-top: 10px; }
+.plist > div { padding: 40px 0; border-top: 1px solid #333; }
+.plist > div:last-child { border-bottom: 1px solid #333; }
+.plist em { font: 400 40px/1 var(--disp); font-style: normal; color: var(--stone); }
+.plist b { display: block; font: 700 40px/1.25 var(--ui); margin-top: 14px; }
+.plist span { display: block; font: 400 24px/1.5 var(--ui); color: var(--stone); margin-top: 8px; }
+
+/* 07 league */
+.league .ko { font: 900 84px/1.15 var(--ui); margin-top: 26px; letter-spacing: -.02em; }
+.league .sub { font: 500 30px/1.4 var(--ui); color: #e5e5e5; margin-top: 24px; }
+.camp > .diff { position: absolute; left: 96px; right: 96px; bottom: 120px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.diff > div { background: rgba(17,17,17,.82); padding: 36px 38px; }
+.diff > div.w { background: #fff; color: var(--ink); }
+.diff .disp { font-size: 64px; }
+.diff b { display: block; font: 700 30px/1.3 var(--ui); margin-top: 16px; }
+.diff span { display: block; font: 400 22px/1.5 var(--ui); color: var(--hair); margin-top: 8px; }
+.diff .w span { color: var(--charcoal); }
+
+/* 08 weeks */
+.weeks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 56px; }
+.weeks > div { background: var(--cloud); padding: 40px 36px; height: 640px; display: flex; flex-direction: column; }
+.weeks > div.k { background: var(--ink); color: #fff; }
+.weeks .n { font: 400 44px/1 var(--disp); color: var(--mute); }
+.weeks .k .n { color: var(--stone); }
+.weeks .disp { font-size: 64px; margin-top: 22px; }
+.weeks b { font: 700 30px/1.3 var(--ui); margin-top: 14px; }
+.weeks p { font: 400 24px/1.55 var(--ui); color: var(--charcoal); margin-top: 22px; }
+.weeks .k p { color: var(--hair); }
+.weeks .cnt { margin-top: auto; padding-top: 22px; border-top: 1px solid var(--hair); font: 700 34px/1 var(--ui); }
+.weeks .k .cnt { border-color: #333; }
+.weeks small { display: block; font: 500 20px/1.4 var(--ui); color: var(--mute); margin-top: 10px; }
+
+/* 09 demo */
+.demo { display: grid; grid-template-columns: 760px 1fr; gap: 72px; margin-top: 56px; }
+.steps > div { display: grid; grid-template-columns: 72px 1fr; padding: 26px 0; border-top: 1px solid #333; }
+.steps > div:last-child { border-bottom: 1px solid #333; }
+.steps em { font: 400 46px/1 var(--disp); font-style: normal; color: var(--stone); }
+.steps b { font: 700 32px/1.2 var(--ui); display: block; }
+.steps span { font: 400 22px/1.5 var(--ui); color: var(--stone); display: block; margin-top: 6px; }
+.shot { width: 100%; display: block; border: 1px solid #333; }
+.url { margin-top: 30px; }
+
+/* 10 built with */
+.built { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 56px; }
+.built > div { background: var(--cloud); padding: 44px 40px; height: 480px; display: flex; flex-direction: column; }
+.built .disp { font-size: 60px; }
+.built small { display: block; font: 600 20px/1.3 var(--ui); color: var(--mute); margin-top: 14px; letter-spacing: .04em; }
+.built ul { list-style: none; margin-top: 30px; }
+.built li { font: 400 24px/1.5 var(--ui); color: var(--charcoal); padding: 12px 0; border-top: 1px solid var(--hair); }
+.flow { display: flex; align-items: center; gap: 18px; margin-top: 44px; font: 600 24px/1 var(--ui); }
+.flow span.box { background: var(--ink); color: #fff; padding: 18px 26px; border-radius: 30px; }
+.flow span.box.c { background: var(--cloud); color: var(--ink); }
+.flow i { font-style: normal; color: var(--mute); }
+
+/* 11 business */
+.biz { display: grid; grid-template-columns: 640px 1fr; gap: 88px; margin-top: 56px; }
+.model > div { padding: 34px 0; border-top: 1px solid var(--hair); }
+.model > div:last-child { border-bottom: 1px solid var(--hair); }
+.model small { font: 600 18px/1 var(--ui); color: var(--mute); letter-spacing: .08em; }
+.model b { display: block; font: 900 50px/1.15 var(--ui); margin-top: 12px; letter-spacing: -.01em; }
+.model span { display: block; font: 400 23px/1.5 var(--ui); color: var(--charcoal); margin-top: 6px; }
+.chart h4 { font: 700 28px/1.3 var(--ui); }
+.chart .legend { display: flex; gap: 28px; font: 500 20px/1 var(--ui); color: var(--charcoal); margin-top: 14px; }
+.chart .legend i { display: inline-block; width: 16px; height: 16px; border-radius: 50%; margin-right: 8px; vertical-align: -2px; }
+.bars { display: flex; align-items: flex-end; gap: 72px; height: 520px; margin-top: 36px; border-bottom: 2px solid var(--ink); padding: 0 40px; }
+.bars .g { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+.bars .col { display: flex; flex-direction: column; justify-content: flex-end; }
+.bars .p { background: var(--ink); color: #fff; }
+.bars .o { background: var(--hair); color: var(--ink); }
+.bars .p, .bars .o { display: flex; align-items: flex-start; justify-content: center; font: 700 22px/1 var(--ui); padding-top: 12px; min-height: 46px; }
+.bars .tot { text-align: center; font: 700 26px/1 var(--ui); margin-bottom: 12px; }
+.xl { display: flex; gap: 72px; padding: 16px 40px 0; }
+.xl span { flex: 1; text-align: center; font: 600 22px/1.3 var(--ui); color: var(--charcoal); }
+
+/* 12 closing */
+.close .road { display: grid; grid-template-columns: repeat(3, 360px); gap: 8px; }
+.close .road > div { border-top: 1px solid rgba(255,255,255,.35); padding-top: 20px; }
+.close .road em { font: 400 30px/1 var(--disp); font-style: normal; color: var(--stone); }
+.close .road b { display: block; font: 700 30px/1.3 var(--ui); margin-top: 10px; }
+.close .road span { display: block; font: 400 21px/1.4 var(--ui); color: var(--hair); margin-top: 6px; }
+.close .big { font: 900 120px/1.12 var(--ui); letter-spacing: -.03em; margin-top: 150px; }
+.close .yw { font-size: 110px; margin-top: 60px; display: flex; align-items: flex-end; gap: 40px; }
+.close .yw small { font-size: 52px; color: var(--stone); }
+
+.app { display: grid; grid-template-columns: 1fr 560px; gap: 64px; margin-top: 48px; }
+.app img { width: 100%; height: 700px; object-fit: cover; object-position: top; border: 1px solid var(--hair); display: block; }
+.dark .app img { border-color: #333; }
+.pts > div { padding: 28px 0; border-top: 1px solid var(--hair); }
+.dark .pts > div { border-color: #333; }
+.pts > div:last-child { border-bottom: 1px solid var(--hair); }
+.dark .pts > div:last-child { border-bottom-color: #333; }
+.pts b { display: block; font: 700 30px/1.3 var(--ui); }
+.pts span { display: block; font: 400 23px/1.55 var(--ui); color: var(--charcoal); margin-top: 8px; }
+.dark .pts span { color: var(--hair); }
+.proof { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 44px; }
+.proof figure img { width: 100%; height: 560px; object-fit: cover; object-position: left top; border: 1px solid var(--hair); display: block; }
+.proof figcaption { padding-top: 18px; }
+.proof figcaption b { display: block; font: 700 28px/1.3 var(--ui); }
+.proof figcaption span { display: block; font: 400 22px/1.5 var(--ui); color: var(--charcoal); margin-top: 6px; }
+/* backup */
+.close > img.bg { filter: none; }
+.bk img { position: absolute; left: 96px; right: 96px; top: 210px; width: 1728px; height: 780px; object-fit: cover; object-position: top; border: 1px solid var(--hair); }
+
+/* chrome (screen only) */
+#bar { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.08); z-index: 10; }
+#bar i { display: block; height: 100%; width: 0; background: #fff; transition: width .3s; }
+#notes { position: fixed; left: 0; right: 0; bottom: 4px; max-height: 32vh; overflow: auto; background: rgba(17,17,17,.94); color: #e5e5e5; font: 400 16px/1.6 var(--ui); padding: 16px 24px; white-space: pre-wrap; display: none; z-index: 11; }
+#notes.show { display: block; }
+#help { position: fixed; right: 16px; top: 12px; font: 500 12px/1 var(--ui); color: rgba(255,255,255,.4); z-index: 12; }
+
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { height: auto; overflow: visible; background: #fff; }
+  #deck { position: static; transform: none !important; width: 1920px; height: auto; }
+  .slide { position: relative; opacity: 1 !important; break-after: page; page-break-after: always; transition: none; }
+  #bar, #notes, #help, video { display: none !important; }
+}
+
+/* presenter copy */
+#deck { left: 0 !important; top: 0 !important; }
+#notes { display: block !important; position: fixed; left: auto; right: 0; top: 0; bottom: 0; width: 38vw; max-height: none; background: #111; color: #f5f5f5; font: 400 clamp(17px,1.45vw,26px)/1.75 var(--ui); padding: 36px 40px; border-left: 1px solid #333; }
+#notes b { color: #fff; background: rgba(255,255,255,.14); padding: 0 4px; }
+#notes .t { display: block; font: 600 14px/1 var(--ui); letter-spacing: .14em; color: #9e9ea0; margin-bottom: 22px; }
+#help { right: auto; left: 16px; top: auto; bottom: 14px; }
+#bar { width: 62vw; }
+.pv-badge { position: fixed; left: 16px; top: 12px; font: 600 12px/1 var(--ui); letter-spacing: .14em; color: #9e9ea0; z-index: 12; }
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- 01 · 표지 -->
+<section class="slide camp cover" data-notes="1/16 · 0:00–0:30&#10;&#10;안녕하세요, 스포츠AI메이커스 2024116036 지영서입니다.&#10;제가 만든 건 ★YOU vs WHO, 언더독이 탑독에게 도전하는 크로스핏 1대1 리그★예요.&#10;크로스핏을 잘 모르시는 분이 많을 것 같아서, 크로스핏이 뭔지부터 짧게 설명드릴게요.">
+  <img class="bg" src="bg/cover.jpg?v=2" alt="">
+  <div class="pad">
+    <div class="kick">스포츠AI메이커스 · 2024116036 지영서</div>
+    <div class="disp yw">YOU<small>vs</small>WHO</div>
+    <div class="tag">Underdogs challenge top dogs</div>
+    <div class="ko">언더독이 탑독에게 도전하는 크로스핏 1대1 리그</div>
+    <span class="pill white cta">jiys101905-source.github.io/youvswho</span>
+  </div>
+</section>
+
+<!-- 03 · 크로스핏이란 -->
+<section class="slide" data-notes="2/16 · 0:30–1:10&#10;&#10;크로스핏은 ★매일 바뀌는 짧고 강한 복합 운동★이에요.&#10;바벨을 드는 역도, 링과 철봉을 쓰는 체조, 로잉머신이나 달리기 같은 유산소를 한 운동 안에 섞어요.&#10;크로스핏 체육관은 &#x27;박스&#x27;라고 부르고, 그날 하는 운동을 &#x27;WOD&#x27;, 오늘의 운동이라고 해요.&#10;중요한 건, ★모두가 같은 운동을 하고 시간이나 횟수로 기록을 비교한다★는 거예요. 이게 대회가 되는 바탕이에요.">
+  <div class="pad">
+    <div class="kick">CrossFit 101</div>
+    <div class="h">크로스핏은 매일 바뀌는 짧고 강한 복합 운동이에요</div>
+    <div class="three">
+      <figure><img src="../assets/kf3/g_sne.jpg" alt=""><figcaption><b>역도</b><span>바벨을 머리 위로 들어 올리는 스내치, 클린 앤 저크</span></figcaption></figure>
+      <figure><img src="../assets/kf3/n_mu1.jpg" alt=""><figcaption><b>체조</b><span>링과 철봉 위로 몸을 끌어올리는 머슬업, 토투바</span></figcaption></figure>
+      <figure><img src="../assets/kf3/n_bike.jpg" alt=""><figcaption><b>유산소</b><span>로잉머신, 에어바이크, 달리기, 줄넘기</span></figcaption></figure>
+    </div>
+    <div class="terms">
+      <div><b>박스 (BOX)</b><span>크로스핏 전용 체육관</span></div>
+      <div><b>WOD</b><span>Workout of the Day, 그날의 운동</span></div>
+      <div><b>기록</b><span>모두 같은 운동을 하고 시간·횟수로 비교</span></div>
+    </div>
+  </div>
+  <div class="foot"><span>YOU vs WHO</span><span>03</span></div>
+</section>
+
+<!-- 04 · WOD 읽는 법 -->
+<section class="slide" data-notes="3/16 · 1:10–1:50&#10;&#10;실제로 저희 사이트에 올라가 있는 1주차 예선 WOD예요.&#10;★AMRAP 12분★은 &#x27;12분 동안 최대한 많이&#x27;라는 뜻이에요.&#10;로잉 10칼로리, 토투바 10개, 덤벨 스내치 10개, 이 세 개를 한 번 다 하면 1라운드, 30렙이에요.&#10;기록은 총 렙 수라서, 예를 들어 ★8라운드 하고 12개 더 하면 252렙★이에요. 많이 할수록 순위가 높아요.">
+  <div class="pad">
+    <div class="kick">How to read a WOD</div>
+    <div class="h">WOD는 이렇게 읽어요 · 우리 1주차 예선 WOD</div>
+    <div class="wod">
+      <div class="wodcard">
+        <div class="disp">AMRAP 12:00</div>
+        <ul>
+          <li><em>10</em><div><b>Calorie row</b><span>로잉머신 10칼로리</span></div></li>
+          <li><em>10</em><div><b>Toes-to-bar</b><span>철봉에 매달려 발끝을 바에 터치</span></div></li>
+          <li><em>10</em><div><b>Dumbbell snatches</b><span>덤벨을 한 번에 머리 위로 (22.5 / 15kg)</span></div></li>
+        </ul>
+      </div>
+      <div class="read">
+        <div><small>AMRAP · As Many Rounds As Possible</small><b>12분 동안 최대한 많이</b><span>세 동작을 순서대로 계속 반복해요.</span></div>
+        <div><small>ROUND</small><b>1라운드 = 30렙</b><span>10 + 10 + 10, 세 동작을 한 번 다 하면 1라운드예요.</span></div>
+        <div><small>SCORE</small><b>기록 = 총 렙 수</b><span>예: 8라운드 + 12렙 = 252렙. 많을수록 높은 순위예요.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>YOU vs WHO</span><span>04</span></div>
+</section>
+
+<!-- 05 · 크로스핏 게임스 시즌 -->
+<section class="slide" data-notes="4/16 · 1:50–2:30&#10;&#10;세계에서 제일 큰 대회는 ★크로스핏 게임스★예요.&#10;★오픈★이라는 온라인 예선부터 시작하는데, 전 세계 누구나 3주 동안 운동 3개를 하고 영상과 기록을 온라인으로 내요.&#10;여기에 ★해마다 20만~30만 명★이 참가해요. 올해는 약 25만 명으로 추정돼요.&#10;그다음 쿼터파이널, 세미파이널을 거쳐서 ★게임스 결승에 서는 건 오픈 참가자의 약 0.1%★예요.">
+  <div class="pad">
+    <div class="kick">CrossFit Games season</div>
+    <div class="h">세계 최대 대회는 ‘온라인 예선’에서 시작해요</div>
+    <div class="stages">
+      <div><div class="disp">Open</div><b>오픈</b><span>전 세계 누구나<br>3주 · 운동 3개 · 온라인</span></div>
+      <div><div class="disp">Quarterfinals</div><b>쿼터파이널</b><span>오픈 상위 25%<br>온라인</span></div>
+      <div><div class="disp">Semifinals</div><b>세미파이널</b><span>쿼터파이널 상위권<br>온라인 · 현장</span></div>
+      <div class="last"><div class="disp">Games</div><b>게임스</b><span>최종 결승<br>오픈 참가자의 약 0.1%</span></div>
+    </div>
+    <div class="stats">
+      <div><b>약 34만 명</b><span>2024 오픈 참가</span></div>
+      <div><b>약 23만 명</b><span>2025 오픈 참가</span></div>
+      <div><b>약 25만 명</b><span>2026 오픈 참가 (추정)</span></div>
+    </div>
+    <div class="note">참가비 $20의 절반이 시즌 상금이 돼요. 참가자가 늘수록 상금이 커지는 구조예요.</div>
+  </div>
+  <div class="foot"><span class="src">출처: CrossFit Games 2026 시즌 안내 · crossfit.com · Morning Chalk Up(2026.2) · BarBend · The Barbell Spin</span><span>05</span></div>
+</section>
+
+<!-- 06 · 문제 -->
+<section class="slide dark" data-notes="5/16 · 2:30–2:50&#10;&#10;그러면 나머지 99.9%는 어떨까요?&#10;대부분은 ★25만 명 순위표 속 숫자 한 줄★로 대회가 끝나요.&#10;누군가와 직접 붙어볼 기회도 없고, 주최 측 운동 하나로 줄을 세우니까 ★약한 선수가 뒤집을 틈이 없어요.★&#10;그래서 만들었어요.">
+  <div class="pad">
+    <div class="kick">The problem</div>
+    <div class="h">25만 명 중 한 줄, 그게 대부분 선수의 대회예요</div>
+    <div class="prob">
+      <div><div class="disp">0.1%</div><div class="cap">결승 무대에 서는 비율</div></div>
+      <div class="plist">
+        <div><em>01</em><b>순위표 하나로 끝나요</b><span>수십만 명 사이에서 내 순위 숫자 하나만 남아요.</span></div>
+        <div><em>02</em><b>붙어볼 상대가 없어요</b><span>누군가와 직접 겨루는 1대1 경험이 없어요.</span></div>
+        <div><em>03</em><b>강자에게 유리한 판</b><span>주최 측 WOD 하나로 줄을 세우면 언더독이 뒤집을 틈이 없어요.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>YOU vs WHO</span><span>06</span></div>
+</section>
+
+<!-- 07 · 우리 리그 -->
+<section class="slide camp league" data-notes="6/16 · 2:50–3:20&#10;&#10;YOU vs WHO는 기존 대회와 세 가지가 달라요.&#10;첫째, ★1대1★. 순위표가 아니라 바로 옆 순위 사람과 붙어요.&#10;둘째, ★내 WOD★. 두 선수가 각자 10분 이내 운동을 하나씩 내요. 내가 잘하는 걸로 싸울 수 있어요.&#10;셋째, ★언더독 우선★. 결승에서는 순위가 낮은 쪽이 운동을 골라요.&#10;이번 12월이 첫 시즌이에요.">
+  <img class="bg" src="bg/league.jpg?v=2" alt="">
+  <div class="pad">
+    <div class="kick">Our league</div>
+    <div class="ko">언더독이 자기 WOD를 들고<br>탑독에게 도전한다</div>
+    <div class="sub">매달 열리는 크로스핏 1대1 리그 · 2026년 12월 첫 시즌</div>
+  </div>
+  <div class="diff">
+    <div><div class="disp">1 vs 1</div><b>사람과 붙어요</b><span>순위표가 아니라 바로 옆 순위 선수와 1대1</span></div>
+    <div><div class="disp">My WOD</div><b>내 WOD로 승부해요</b><span>두 선수가 각자 10분 이내 WOD를 하나씩 내요</span></div>
+    <div class="w"><div class="disp">Underdog</div><b>약자에게 선택권을</b><span>결승에서는 순위가 낮은 쪽이 WOD를 골라요</span></div>
+  </div>
+  <div class="foot"><span>YOU vs WHO</span><span>07</span></div>
+</section>
+
+<!-- 08 · 네 주 -->
+<section class="slide" data-notes="7/16 · 3:20–4:20&#10;&#10;한 시즌은 ★한 달, 네 주★예요. 참가자가 50명이라고 해볼게요.&#10;★1주차 예선★은 주최 측 WOD 하나로 전체 순위를 매겨요. 누구나 무료예요.&#10;★2주차가 핵심★이에요. 바로 옆 순위끼리 1대1, 50등 대 49등, 2등 대 1등.&#10;각자 WOD를 하나씩 내고 둘 다 해서, ★2승 하면 승리★예요. 1승 1패면 주최 측 타이브레이커 운동으로 가려요. 여기서 25명이 남아요.&#10;★3주차★는 다시 주최 측 운동 두 개로 공정하게 겨뤄서 ★8명★을 뽑아요.&#10;★4주차 결승★은 오프라인 하루 단판 승부, 8강부터 결승까지 가요.&#10;지금은 1주차 예선이 진행 중이에요.">
+  <div class="pad">
+    <div class="kick">One month · four weeks</div>
+    <div class="h">한 시리즈는 한 달, 네 주로 끝나요</div>
+    <div class="weeks">
+      <div><span class="n">W1</span><span class="disp">Who's next</span><b>예선</b><p>주최 측 WOD 하나로<br>전체 순위를 매겨요</p><div class="cnt">50명<small>누구나 · 무료</small></div></div>
+      <div class="k"><span class="n">W2</span><span class="disp">You vs who</span><b>1대1</b><p>바로 옆 순위끼리 대결<br>(50 vs 49 … 2 vs 1)<br>각자 WOD 1개씩, 둘 다 수행</p><div class="cnt">→ 25명<small>1승 1패면 주최 측 타이브레이커</small></div></div>
+      <div><span class="n">W3</span><span class="disp">The cut</span><b>검증 라운드</b><p>생존자 전원이<br>주최 측 WOD 2개로 겨뤄요</p><div class="cnt">→ 8명<small>합산 상위 8명 · 선수 Pro</small></div></div>
+      <div><span class="n">W4</span><span class="disp">The final</span><b>오프라인 결승</b><p>하루, 단판 승부<br>언더독이 WOD를 골라요</p><div class="cnt">→ 우승<small>8강 → 준결승 → 결승</small></div></div>
+    </div>
+  </div>
+  <div class="foot"><span>인원은 참가자 50명일 때 예시예요. 인원이 몇 명이든 같은 구조로 돌아가요.</span><span>08</span></div>
+</section>
+
+<!-- 앱 화면 -->
+<section class="slide" data-notes="8/16 · 4:20–4:50&#10;&#10;이제 실제 앱 화면이에요.&#10;홈에 들어오면 ★&#x27;지금 순위대로라면 2주차에 붙을 상대&#x27;★를 VS 무대로 보여줘요.&#10;위에는 상금과 마감까지 남은 시간이 계속 보이고, 아래에는 방금 제출된 기록이 흘러가요.">
+  <div class="pad"><div class="kick">App · 01 홈</div><div class="h">들어오자마자 ‘다음 상대’가 보여요</div>
+    <div class="app"><img src="shots/home_vs.jpg" alt="홈 화면">
+      <div class="pts">
+        <div><b>NEXT WEEK · YOU vs WHO</b><span>지금 1주차 순위대로라면 2주차에 붙게 될 1대1 대진을 VS 무대로 보여줘요.</span></div>
+        <div><b>실시간 상금 · 마감 카운트다운</b><span>상단에서 상금과 남은 시간을 계속 보여줘서 참가 동기를 만들어요.</span></div>
+        <div><b>최근 제출 기록 흐름</b><span>방금 제출된 기록이 뉴스 속보처럼 흘러가요.</span></div>
+      </div></div></div>
+  <div class="foot"><span>YOU vs WHO</span><span>app 1</span></div>
+</section>
+<section class="slide" data-notes="9/16 · 4:50–5:20&#10;&#10;기록 제출은 ★유튜브 링크 하나★로 해요.&#10;선수가 자기 유튜브에 영상을 올리고, 공개든 비공개든 링크만 내면 돼요.&#10;★&#x27;오늘의 코드&#x27;★가 매일 바뀌는데, 이걸 영상 첫 3초에 비추게 해서 그날 찍은 영상인지 확인해요.&#10;라운드와 렙을 넣으면 총 렙이 자동으로 계산돼요.">
+  <div class="pad"><div class="kick">App · 02 기록 제출</div><div class="h">기록과 영상은 유튜브 링크 하나로 내요</div>
+    <div class="app"><img src="shots/submit.jpg" alt="기록 제출 화면">
+      <div class="pts">
+        <div><b>오늘의 코드</b><span>매일 바뀌는 코드를 영상 첫 3초에 비춰서, 그날 찍은 영상인지 확인해요.</span></div>
+        <div><b>유튜브 링크 제출</b><span>공개 · 일부공개 · 비공개 모두 가능. 링크를 붙이면 미리보기로 바로 확인돼요.</span></div>
+        <div><b>자동 계산 · 체크리스트</b><span>라운드와 렙을 넣으면 총 렙이 계산되고, 제출 전 확인 3가지를 체크해요.</span></div>
+      </div></div></div>
+  <div class="foot"><span>YOU vs WHO</span><span>app 2</span></div>
+</section>
+<section class="slide" data-notes="10/16 · 5:20–5:50&#10;&#10;제출하면 ★바로 실시간 순위★에 올라가요.&#10;그리고 ★이 순위가 그대로 2주차 대진★이 돼요. 바로 옆 사람이 내 상대예요.&#10;순위표에는 이름, 박스, 기록만 보이고, 영상 링크 같은 원본은 심사자만 봐요.">
+  <div class="pad"><div class="kick">App · 03 랭킹</div><div class="h">제출하면 바로 실시간 순위에 올라가요</div>
+    <div class="app"><img src="shots/rank.jpg" alt="랭킹 화면">
+      <div class="pts">
+        <div><b>남자 · 여자 실시간 순위</b><span>1주차 기록 순서대로 바로 정렬돼요. 제출 인원도 함께 보여요.</span></div>
+        <div><b>순위 = 2주차 대진</b><span>이 순위에서 바로 옆 사람이 2주차 1대1 상대가 돼요.</span></div>
+        <div><b>필요한 것만 공개</b><span>순위표엔 이름 · 박스 · 기록만. 영상과 상세 기록은 심사자만 봐요.</span></div>
+      </div></div></div>
+  <div class="foot"><span>YOU vs WHO</span><span>app 3</span></div>
+</section>
+<section class="slide dark" data-notes="11/16 · 5:50–6:20&#10;&#10;선수 한 명 한 명을 ★포스터처럼★ 보여줘요.&#10;이름과 소속 박스, 현재 순위, 1주차 기록, 실시간 예선 순위를 한 화면에서 볼 수 있어요.">
+  <div class="pad"><div class="kick">App · 04 선수 페이지</div><div class="h">선수 한 명 한 명이 주인공이에요</div>
+    <div class="app"><img src="shots/athlete.jpg?v=2" alt="선수 페이지">
+      <div class="pts">
+        <div><b>포스터처럼 큰 이름</b><span>이름과 소속 박스를 크게 보여줘서 선수 한 명 한 명이 주인공이 돼요.</span></div>
+        <div><b>현재 순위 · 1주차 기록</b><span>지금 몇 위인지, 어떤 기록을 냈는지 한눈에 보여줘요.</span></div>
+        <div><b>실시간 예선 순위</b><span>기록을 내면 예선 실시간 순위가 바로 표시돼요.</span></div>
+      </div></div></div>
+  <div class="foot"><span>YOU vs WHO</span><span>app 4</span></div>
+</section>
+
+<!-- 10 · 사용한 서비스 -->
+<section class="slide" data-notes="12/16 · 6:20–7:00&#10;&#10;이 앱은 ★세 가지 서비스★로 만들었어요.&#10;★Claude★와 대화하면서 대회 규칙을 정리하고, 화면 디자인과 코드를 만들고, 테스트하고 고치는 걸 반복했어요.&#10;로그인과 기록 저장은 ★Firebase★가 맡아요.&#10;코드를 ★GitHub★에 올리면 ★Actions★가 자동으로 웹사이트에 배포해요.">
+  <div class="pad">
+    <div class="kick">How we built it</div>
+    <div class="h">세 가지 서비스로 만들었어요</div>
+    <div class="built">
+      <div><div class="disp">Claude</div><small>AI 에이전트 · Anthropic</small>
+        <ul><li>기획과 대회 규칙 정리</li><li>화면 디자인과 코드 작성</li><li>테스트와 수정을 대화로 반복</li></ul></div>
+      <div><div class="disp">Firebase</div><small>로그인 · 데이터 · Google</small>
+        <ul><li>Authentication: 회원가입과 로그인</li><li>Firestore: 기록 · 순위 · 로그인 내역 저장</li><li>보안 규칙: 기록 원본은 비공개</li></ul></div>
+      <div><div class="disp">GitHub Pages</div><small>호스팅 · Actions 자동 배포</small>
+        <ul><li>코드를 저장소에 올리면</li><li>Actions가 자동으로 배포</li><li>누구나 접속하는 공개 주소</li></ul></div>
+    </div>
+    <div class="flow"><span class="box c">Claude로 개발</span><i>→</i><span class="box c">GitHub에 업로드</span><i>→</i><span class="box">Actions 자동 배포</span><i>→</i><span class="box c">공개 사이트</span><i>↔</i><span class="box c">Firebase 로그인 · 기록</span></div>
+  </div>
+  <div class="foot"><span>YOU vs WHO</span><span>10</span></div>
+</section>
+
+<!-- 실제 작동 -->
+<section class="slide" data-notes="13/16 · 7:00–7:30&#10;&#10;실제로 작동한다는 증거예요.&#10;왼쪽은 Firebase에 ★가입된 회원과 최종 로그인 날짜★예요. 이메일은 가렸어요.&#10;오른쪽은 제가 직접 낸 1주차 기록이 ★&#x27;8라운드 + 12, 심사 대기&#x27;★로 실제 저장된 화면이에요.">
+  <div class="pad"><div class="kick">Proof · Firebase</div><div class="h">회원가입 · 로그인 · 기록이 실제로 저장돼요</div>
+    <div class="proof">
+      <figure><img src="shots/fb_auth.jpg" alt="Firebase Authentication 사용자 목록"><figcaption><b>Authentication · 회원 목록</b><span>가입한 회원과 생성일 · 최종 로그인 날짜가 기록돼요. (이메일은 가림)</span></figcaption></figure>
+      <figure><img src="shots/fb_firestore.jpg" alt="Firestore에 저장된 기록" style="object-position:100% 70%"><figcaption><b>Firestore · 실제 제출 기록</b><span>1주차 기록 ‘8R + 12’(252렙), 공개 범위, 심사 상태 ‘pending’이 저장돼 있어요.</span></figcaption></figure>
+    </div></div>
+  <div class="foot"><span>YOU vs WHO</span><span>proof 1</span></div>
+</section>
+<section class="slide" data-notes="14/16 · 7:30–7:50&#10;&#10;코드를 올릴 때마다 Actions가 돌고, ★초록 체크가 배포 성공★이에요.&#10;지금 보시는 이 발표 자료도 같은 방식으로 배포했어요.&#10;저장소에 비밀키는 넣지 않았고, 데이터는 보안 규칙으로 보호해요.">
+  <div class="pad"><div class="kick">Proof · GitHub Pages · Actions</div><div class="h">올리면 자동으로 배포돼요</div>
+    <div class="app"><img src="shots/gh_actions.jpg" alt="GitHub Actions 배포 기록" style="object-position:left top">
+      <div class="pts">
+        <div><b>Deploy to GitHub Pages</b><span>main에 올릴 때마다 Actions가 실행되고, 초록 체크가 배포 성공이에요.</span></div>
+        <div><b>공개 주소</b><span>jiys101905-source.github.io/youvswho<br>이 발표 자료도 /slides/ 에 같은 방식으로 올렸어요.</span></div>
+        <div><b>비밀키 없음</b><span>저장소에 비밀키를 넣지 않았고, 데이터는 Firestore 보안 규칙으로 보호해요.</span></div>
+      </div></div></div>
+  <div class="foot"><span>YOU vs WHO</span><span>proof 2</span></div>
+</section>
+
+<!-- 11 · 수익 모델 -->
+<section class="slide" data-notes="15/16 · 7:50–8:40&#10;&#10;수익은 ★선수 Pro 구독 하나★예요. 월 4,900원.&#10;1, 2주차는 무료로 열어서 누구나 들어오게 하고, ★3주차부터 Pro★로 출전해요.&#10;★구독료의 70%는 상금, 30%는 운영비★예요.&#10;Pro가 100명이면 한 달 49만 원 중 34만 3천 원이 상금이에요. 선수가 늘수록 상금이 커져요.&#10;크로스핏 오픈도 참가비 절반을 상금으로 쓰는데, 저희는 그보다 더 많이 돌려줘요.">
+  <div class="pad">
+    <div class="kick">Business model</div>
+    <div class="h">선수 Pro 구독 하나, 그중 70%는 상금이 돼요</div>
+    <div class="biz">
+      <div class="model">
+        <div><small>1 · 2주차</small><b>무료</b><span>누구나 참가해 선수 풀을 키워요</span></div>
+        <div><small>3주차부터</small><b>선수 Pro · 월 4,900원</b><span>THE CUT과 결승에 출전해요</span></div>
+        <div><small>구독료</small><b>70% 상금 · 30% 운영</b><span>선수가 늘수록 상금이 커져요</span></div>
+      </div>
+      <div class="chart">
+        <h4>Pro 구독자 수별 한 달 금액 (만 원)</h4>
+        <div class="legend"><span><i style="background:#111"></i>상금 70%</span><span><i style="background:#cacacb"></i>운영 30%</span></div>
+        <div class="bars">
+          <div class="g"><div class="tot">49</div><div class="col"><div class="o" style="height:21px;min-height:0;padding:0"></div><div class="p" style="height:49px">34.3</div></div></div>
+          <div class="g"><div class="tot">245</div><div class="col"><div class="o" style="height:74px">73.5</div><div class="p" style="height:173px">171.5</div></div></div>
+          <div class="g"><div class="tot">490</div><div class="col"><div class="o" style="height:147px">147</div><div class="p" style="height:343px">343</div></div></div>
+        </div>
+        <div class="xl"><span>Pro 100명</span><span>Pro 500명</span><span>Pro 1,000명</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>참고: 크로스핏 오픈도 참가비의 절반을 시즌 상금으로 써요 · 현재 데모 기준 Pro 124명 → 상금 ₩425,320</span><span>11</span></div>
+</section>
+
+<!-- 12 · 마무리 -->
+<section class="slide camp close" data-notes="16/16 · 8:40–9:00 → 사이트 시연 9:00–10:00&#10;&#10;지금은 12월 첫 시즌이 진행 중이고, 다음은 박스 제휴로 매달 결승 장소를 바꾸고, 나중에는 지역 리그로 넓힐 거예요.&#10;★지켜볼 건가, 도전할 건가.★&#10;이제 실제 사이트에서 보여드릴게요. → &#x27;실제 사이트에서 확인하기&#x27; 클릭&#10;&#10;[사이트 시연 · 미리 로그인]&#10;1. 홈: &quot;방금 보신 VS 무대예요.&quot; 스크롤해서 기록 흐름까지&#10;2. 일정: 주차 박스 눌러서 &quot;1주차 WOD랑 기록 제출 화면이 여기 있어요.&quot;&#10;3. 랭킹: &quot;제출하면 여기 바로 올라가요.&quot;&#10;&#10;★&quot;이상 YOU vs WHO였습니다. 감사합니다.&quot;★">
+  <img class="bg" src="bg/close.jpg?v=2" alt="">
+  <div class="pad">
+    <div class="road">
+      <div><em>Now</em><b>12월 첫 시즌</b><span>1주차 예선 진행 중</span></div>
+      <div><em>Next</em><b>박스 제휴</b><span>결승 개최 박스를 매달 순환</span></div>
+      <div><em>Later</em><b>지역 리그</b><span>지역별 리그와 시즌 랭킹</span></div>
+    </div>
+    <div class="big">지켜볼 건가,<br>도전할 건가.</div>
+    <div class="kick" style="margin-top:24px">스포츠AI메이커스 · 2024116036 지영서 · 감사합니다</div>
+    <div class="disp yw">You<small>vs</small>Who<a class="pill white" href="https://jiys101905-source.github.io/youvswho/" target="_blank" rel="noopener" style="font-family:var(--ui);text-transform:none;margin-left:20px;text-decoration:none">실제 사이트에서 확인하기 ↗</a></div>
+  </div>
+</section>
+
+</div>
+<div id="bar"><i></i></div>
+<div id="notes"></div>
+<div class="pv-badge">발표자용 · 대본</div><div id="help">← → 넘기기 · F 전체화면 · N 노트</div>
+<script>
+const deck = document.getElementById("deck"), slides = [...document.querySelectorAll(".slide")];
+const film = document.getElementById("film"), filmSlide = document.querySelector("[data-film]");
+let i = Math.min(slides.length - 1, Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1));
+function fit() { const W = innerWidth * 0.62, s = Math.min(W / 1920, innerHeight / 1080); deck.style.transformOrigin = "0 0"; deck.style.transform = `translate(${(W - 1920 * s) / 2}px, ${(innerHeight - 1080 * s) / 2}px) scale(${s})`; }
+function show(n) {
+  i = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, k) => s.classList.toggle("on", k === i));
+  document.querySelector("#bar i").style.width = ((i + 1) / slides.length * 100) + "%";
+  const raw = slides[i].dataset.notes || "", cut = raw.indexOf("\n\n"); const esc = (x) => x.replace(/[&<>]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); document.getElementById("notes").innerHTML = `<span class="t">${esc(raw.slice(0, cut))}</span>` + esc(raw.slice(cut + 2)).replace(/★([^★]+)★/g, "<b>$1</b>").replace(/\n/g, "<br>");
+  history.replaceState(null, "", "#" + (i + 1));
+  if (film) { if (slides[i] === filmSlide) { film.muted = true; film.currentTime = 0; film.play().catch(() => {}); } else film.pause(); }
+}
+addEventListener("keydown", (e) => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(i + 1); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  else if (e.key === "Home") show(0); else if (e.key === "End") show(slides.length - 1);
+  else if (e.key.toLowerCase() === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  else if (e.key.toLowerCase() === "n") document.getElementById("notes").classList.toggle("show");
+});
+addEventListener("click", (e) => { if (e.target.closest("a")) return; show(e.clientX > innerWidth / 3 ? i + 1 : i - 1); });
+let tx = null; addEventListener("touchstart", (e) => (tx = e.touches[0].clientX), { passive: true });
+addEventListener("touchend", (e) => { if (tx == null) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) show(d < 0 ? i + 1 : i - 1); tx = null; });
+slides.forEach((sl, k) => { const f = sl.querySelector(".foot span:last-child"); if (f) f.textContent = String(k + 1).padStart(2, "0"); });
+addEventListener("resize", fit); fit(); show(i);
+</script>
+</body>
+</html>
