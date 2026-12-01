@@ -27,6 +27,11 @@ service cloud.firestore {
             .hasAny(['rating','wins','losses','upsets','upsetStreak','weeksPlayed','defending','bot','lastPodMates','gender']));
       allow delete: if isAdmin();
     }
+    // login history: athletes add their own, only admins (and the athlete) read it
+    match /users/{uid}/logins/{id} {
+      allow create: if signed() && me() == uid;
+      allow read: if isAdmin() || (signed() && me() == uid);
+    }
     match /phones/{p} {
       allow read: if signed();
       allow create: if signed() && request.resource.data.uid == me();
@@ -46,6 +51,13 @@ service cloud.firestore {
     // scores stay private until the admin closes the week and publishes /results
     match /subs/{id} {
       allow read: if isAdmin() || (signed() && resource.data.uid == me());
+      allow create, update: if (signed() && request.resource.data.uid == me() && id.matches('.*_' + me())
+        && request.resource.data.verdict == 'pending') || isAdmin();
+      allow delete: if isAdmin();
+    }
+    // public copy of a submitted score for the live leaderboard (the full submission stays private in /subs)
+    match /live/{id} {
+      allow read: if true;
       allow create, update: if (signed() && request.resource.data.uid == me() && id.matches('.*_' + me())
         && request.resource.data.verdict == 'pending') || isAdmin();
       allow delete: if isAdmin();

@@ -279,7 +279,8 @@ a.stage{color:inherit}
 .sch-bar span{font-size:12px;font-weight:500;color:var(--mute)}
 .sch-bar b{font-family:var(--disp);font-weight:400;font-size:24px;line-height:1;text-transform:uppercase}
 .sch-bar em{font-style:normal;font-size:12px;font-weight:500;color:var(--mute)}
-.sch-bar li.live a{background:var(--ink);color:var(--canvas)}
+.sch-bar li.live a{background:var(--cloud);color:var(--ink)}
+.sch-bar li.live em{color:#ff3b30!important;font-weight:600}
 .sch-bar li.live span,.sch-bar li.live em{color:var(--stone)}
 .sch-bar li.done a{opacity:.45}
 .wk{margin-top:var(--sec);scroll-margin-top:150px}
@@ -541,3 +542,10 @@ html,body{overflow-x:clip}
 .h2h.me{background:#111;color:#fff;border-color:#111}
 .h2h-gap{text-align:center;color:#9e9ea0;line-height:1;margin:2px 0 8px}
 .sf textarea{width:100%;box-sizing:border-box;border-radius:0;background:#fff;border:1px solid #cacacb;font:inherit;font-size:15px;padding:12px 14px;min-height:0}
+
+/* schedule week tabs */
+.sch-bar a{cursor:pointer;transition:background .2s,color .2s;position:relative}
+.sch-bar li a.sel{background:#111;color:#fff}
+.sch-bar li a.sel span{color:#cacacb}
+.sch-bar a.sel::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:#ff3b30}
+.wk[hidden],#submit[hidden],#resBox[hidden]{display:none!important}

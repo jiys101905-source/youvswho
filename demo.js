@@ -1,6 +1,6 @@
 // YOU vs WHO — presentation demo data (all fictional: athletes, boxes, posts).
 // Runs on the real clock: December's series is live (1주차 온라인 예선 진행 중) with a live leaderboard,
-// and last month's (November) series is complete, so the bracket, champions and prediction league have history.
+// The league's first series (December) is in 1주차 with a live leaderboard. No history, no champions yet.
 // Nothing here is written to Firestore; real data, where it exists, still shows alongside.
 
 export const DEMO_SEASON = "2026-12";
@@ -50,39 +50,17 @@ function playWeek(people, kind) {
   return rows;
 }
 
-// ---- November in the new format: W1 qualifier → W2 1v1 (adjacent ranks) → W3 cut (top 8) → final 8
-const bracket = {}, names = {}, seeds = {}, champs = {}, novW2 = {};
-const fight = (a, b) => (a._ab + R() * 0.45 > b._ab + R() * 0.45 ? a : b);   // own-WOD duels: more upsets
-for (const [g, people] of [["M", MEN], ["F", WOMEN]]) {
-  const w1 = playWeek(people, "AMRAP").map((r) => r.p);                       // ranked
-  const pairs = []; const n = w1.length; let i = n % 2 ? 1 : 0; if (n % 2) pairs.push([w1[0], null]);
-  for (; i < n; i += 2) pairs.push([w1[i], w1[i + 1]]);
-  const alive = pairs.map(([a, b2]) => { if (!b2) return a; const w = fight(a, b2); const l = w === a ? b2 : a; w._w += 1; l._l += 1; if (w1.indexOf(w) > w1.indexOf(l)) { w._up += 1; } return w; });
-  novW2[g] = pairs.length;
-  const cut = alive.map((p) => ({ p, s: p._ab * 0.85 + R() * 0.25 })).sort((x, y) => y.s - x.s).slice(0, 8).map((x) => x.p);
-  seeds[g] = {}; cut.forEach((p, k) => { seeds[g][p.id] = k + 1; names[p.id] = p.name; });
-  const byId = (id) => cut.find((p) => p.id === id);
-  const qf = [[0, 7], [3, 4], [1, 6], [2, 5]].map(([x, y]) => { const A = cut[x], B = cut[y]; return [A.id, B.id, fight(A, B).id]; });
-  const round = (prev) => { const out = []; for (let k = 0; k < prev.length; k += 2) { const A = byId(prev[k][2]), B = byId(prev[k + 1][2]); out.push([A.id, B.id, fight(A, B).id]); } return out; };
-  const sf = round(qf), fin = round(sf);
-  const losers = sf.map((m) => (m[2] === m[0] ? m[1] : m[0]));
-  const p3 = [[losers[0], losers[1], fight(byId(losers[0]), byId(losers[1])).id]];
-  bracket[g] = { QF: qf, SF: sf, F: fin, P3: p3 };
-  champs[g] = byId(fin[0][2]);
-}
-
-// ---- profiles after November
-const ALL = [...MEN, ...WOMEN].map((p) => ({ id: p.id, name: p.name, gender: p.gender, box: p.box, rating: p._r, wins: p._w, losses: p._l, upsets: p._up, weeksPlayed: p._weeks + 2, pro: R() < 0.55, demo: true, _ab: p._ab }));
+// ---- the league starts this month: everyone is new, only December 1주차 exists so far
+const ALL = [...MEN, ...WOMEN].map((p) => ({ id: p.id, name: p.name, gender: p.gender, box: p.box, rating: 1500, wins: 0, losses: 0, weeksPlayed: 0, pro: R() < 0.6, demo: true, _ab: p._ab }));
 const U = (id) => ALL.find((u) => u.id === id);
-for (const g of ["M", "F"]) { const c = U(champs[g].id); c.defending = true; }
-Object.keys(names).forEach((id) => (U(id).pro = true));
 
-// ---- December 1주차 (WHO'S NEXT 1) live: about two thirds have submitted so far
+// ---- 1주차 (WHO'S NEXT) live: about two thirds have submitted so far
 const LIVE = {};
 for (const g of ["M", "F"]) {
   const ppl = ALL.filter((u) => u.gender === g);
-  const sub = ppl.filter((u) => u.defending || R() < 0.64);
-  const rows = sub.map((u) => ({ uid: u.id, name: u.name, box: u.box, rating: Math.round(u.rating), defending: !!u.defending, ...scoreOf(u, "AMRAP") })).sort((a, b) => a.sortKey - b.sortKey);
+  const sub = ppl.filter(() => R() < 0.64);
+  const rows = sub.map((u) => ({ uid: u.id, name: u.name, box: u.box, ...scoreOf(u, "AMRAP") })).sort((a, b) => a.sortKey - b.sortKey);
+  sub.forEach((u) => (u.weeksPlayed = 1));
   LIVE[g] = { rows, entered: ppl.length };
 }
 
@@ -90,43 +68,33 @@ for (const g of ["M", "F"]) {
 const T = Date.now();
 const ago = (min) => ({ seconds: Math.floor((T - min * 60000) / 1000) });
 const lv = (g, i) => U(LIVE[g].rows[i].uid);
-const other = (m) => (m[2] === m[0] ? m[1] : m[0]);
-const finLoser = (g) => U(other(bracket[g].F[0]));
-const r16up = (g) => bracket[g].QF.find((m) => seeds[g][m[2]] > seeds[g][other(m)] + 2);
-const upM = r16up("M"), upF = r16up("F");
 const FEED = [
   [lv("M", 0), `1주차 첫날 바로 찍었어요. ${LIVE.M.rows[0].score} — 로우에서 칼로리 욕심낸 게 끝까지 먹혔네요.`, 14],
   [lv("F", 2), "토투바 10개 끊지 않고 가는 게 관건이었어요. 3라운드부터 손바닥 불남 🔥", 37],
   [{ id: "fan1", name: "성수동 러너" }, "실시간 순위 보는 재미가 있네요. 우리 박스 코치님 지금 남자 상위권!", 58],
-  [U(champs.M.id), "11월 챔피언으로 12월도 갑니다. 2주차에 누가 어떤 WOD를 들고 올지 벌써 긴장되네요 😅", 92],
-  [lv("M", 7), "AI 심판 렙 카운트 생각보다 정확하네요. 덤벨 스내치 머리 위에서 멈춤 안 한 거 하나 안 쳐줌… 인정합니다", 125],
+  [lv("M", 1), "첫 시즌 첫 주라 다들 출발선이 같네요. 2주차엔 바로 옆 순위랑 1대1이라 순위 한 칸이 진짜 중요해요.", 92],
+  [lv("M", 7), "AI 심판으로 미리 렙 세 보니까 덤벨 스내치 머리 위에서 멈춤 안 한 거 하나 안 쳐줌… 다시 찍습니다", 125],
   [{ id: "fan2", name: "아이언팩토리 코치" }, "오늘 저녁 7시에 박스에서 1주차 단체 촬영해요. 회원분들 삼각대 챙겨 오세요!", 160],
-  [U(champs.F.id), "여자부 디펜딩 챔피언 자리 지키러 왔습니다. 12월 결승 블랙라인에서 다시 만나요!", 210],
-  [upM ? U(upM[2]) : lv("M", 11), upM ? `11월 결승 8강에서 ${seeds.M[upM[2]]}번 시드로 ${seeds.M[other(upM)]}번 시드를 잡았어요. 제가 고른 WOD가 딱 먹혔죠. 이번 달도 업셋 노립니다` : "이번 달은 꼭 16강 간다", 280],
+  [lv("F", 0), "여자부 지금 1위! 첫 시즌 첫 우승은 제가 가져갈게요. 26일 왕십리 CrossFit Hittup에서 만나요", 210],
+  [lv("M", 20), "2주차용 제 WOD는 벌써 짜 놨어요. 10분 안에 끝나는 짧고 굵은 걸로요 😏", 280],
   [{ id: "fan3", name: "크로스핏 입문 3개월" }, "예선 처음 나가봐요. 2주차엔 바로 옆 순위랑 1대1이라던데, 내 WOD는 뭘로 내야 할까요?", 340],
-  [finLoser("M"), "11월 결승에서 상대가 고른 WOD에 당했어요. 12월 2주차용 제 WOD는 이미 짜 놨습니다", 520],
-  [upF ? U(upF[2]) : lv("F", 9), upF ? `11월 파이널 8강에서 ${seeds.F[upF[2]]}번 시드로 ${seeds.F[other(upF)]}번 시드를 잡았어요. 언더독이 WOD를 고르니까 해볼 만하더라고요` : "이번 달은 정규 진출권 노립니다", 760],
-  [{ id: "fan4", name: "부산 오션블록" }, "12월 결승 26일 토요일 맞죠? 부산에서도 단체로 올라갑니다", 980],
+  [lv("F", 11), "언더독이 자기 WOD 들고 가는 구조라 순위 낮아도 해볼 만할 것 같아요. 이게 YOU vs WHO구나", 520],
+  [{ id: "fan4", name: "부산 오션블록" }, "12월 결승 26일 토요일 왕십리역 2번 출구 Hittup 맞죠? 부산에서도 단체로 올라갑니다", 760],
 ].map(([u, text, min], i) => ({ id: "dfeed" + i, uid: u.id, name: u.name, text, at: ago(min) }));
-const PRED = ["윤채원", "성수동 러너", champs.M.name, "아이언팩토리 코치", lv("F", 4).name, "한로운", "부산 오션블록", lv("M", 15).name, "김태호", "오세아", lv("F", 20).name, "크로스핏 입문 3개월"]
-  .map((name, i) => ({ name, uid: "dp" + i, pts: [95, 90, 85, 80, 75, 70, 70, 65, 60, 55, 45, 30][i] }));
 
 export const DEMO = {
   season(base) {
     return {
       ...base, id: DEMO_SEASON, title: "2026년 12월 시리즈", current: "W1",
       status: { W1: "live", W2: "wait", W3: "wait", FINAL: "wait" },
-      bracket, bracketNames: names, bracketSeeds: seeds, _bracketFrom: "2026년 11월 시리즈",   // last month's, complete
-      final: { ...base.final, box: "블랙라인 박스 · 서울 성수", sponsors: 1500000 },
+      bracket: {}, bracketNames: {}, bracketSeeds: {},
+      final: { ...base.final, box: "CrossFit Hittup · 서울 왕십리역 2번 출구", sponsors: 0 },
       _demo: true,
     };
   },
-  counts: { users: MEN.length + WOMEN.length, pro: ALL.filter((u) => u.pro).length, viewer: 0, boxes: 0, boost: 447696 },   // pool = Pro 40% + fan boost + sponsors
+  counts: { users: MEN.length + WOMEN.length, pro: ALL.filter((u) => u.pro).length, viewer: 0, boxes: 0, boost: 0 },   // pool = Pro 70%
   users: (g) => ALL.filter((u) => u.gender === g),
   user: (id) => U(id) || null,
   live: (g) => LIVE[g],
-  champions: () => ({ M: champs.M.name, F: champs.F.name }),
   feed: FEED,
-  predictions: PRED,
-  boosts: (id) => (U(id)?.defending ? 120000 : names[id] ? 35000 : 6000),
 };
