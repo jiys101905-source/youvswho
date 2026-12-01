@@ -1,0 +1,34 @@
+# YOU vs WHO — GitHub Pages 자동 배포
+# main 브랜치에 올리면 GitHub Actions가 사이트 파일을 그대로 Pages에 배포해요.
+# 빌드 단계가 없는 정적 사이트(HTML · CSS · JS)라서 업로드만 해요.
+# 비밀키는 쓰지 않아요. Firebase 웹 설정 키는 공개용이고 Firestore 보안 규칙으로 보호돼요.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
