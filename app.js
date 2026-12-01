@@ -3,7 +3,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, onSnapshot, serverTimestamp, writeBatch, getCountFromServer, increment, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { DEMO, DEMO_SEASON } from "./demo.js?v=202612020721";
+import { DEMO, DEMO_SEASON } from "./demo.js?v=202612020801";
 
 // Presentation demo: fictional December season on the real clock (1주차 live) + last month's results. ?demo=0 turns it off (remembered), ?demo=1 back on.
 const _dq = new URLSearchParams(location.search).get("demo");
@@ -918,11 +918,9 @@ async function athletePage(uid) {
       <h1 class="ath-name">${esc(u.name)}</h1>
       <div class="ath-nums"><div><b>${ovr ? ovr + "위" : "–"}</b><span>현재 순위</span></div><div><b>${li >= 0 ? esc(live[li].score) : "–"}</b><span>1주차 기록</span></div></div>
       ${li >= 0 ? `<div class="ath-live"><i></i>${esc(STAGES[0].name)} 실시간 <b>${li + 1}위</b> · ${esc(live[li].score)}</div>` : ""}
-      ${mine ? "" : `<button class="btn onimg" id="mkCard">도전장 만들기</button>`}
     </div>
   </section>
 `;
-  const mk = $("#mkCard"); if (mk) mk.onclick = () => guard(() => challengeCard({ name: u.name, rank: rankOf(u.gender, uid) }));
 }
 
 /* ---------------- BOX DASHBOARD ---------------- */
