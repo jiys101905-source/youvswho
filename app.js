@@ -3,8 +3,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, onSnapshot, serverTimestamp, writeBatch, getCountFromServer, increment, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { DEMO, DEMO_SEASON } from "./demo.js?v=202612012058";
-import { AIJudge } from "./aijudge.js?v=202612012058";
+import { DEMO, DEMO_SEASON } from "./demo.js?v=202612012059";
+import { AIJudge } from "./aijudge.js?v=202612012059";
 
 // Presentation demo: fictional December season on the real clock (1주차 live) + last month's results. ?demo=0 turns it off (remembered), ?demo=1 back on.
 const _dq = new URLSearchParams(location.search).get("demo");
@@ -352,6 +352,34 @@ async function challengeCard(top) {
   const sb = $("#shareCard"); if (sb) sb.onclick = () => navigator.share({ files: [file], title: "YOU vs WHO 도전장" }).catch(() => { });
 }
 
+/* ---------------- record card — share my submission ---------------- */
+async function recordCard(sub) {
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+  try { await Promise.all(["400 200px Anton", "900 90px 'Noto Sans KR'", "700 40px 'Noto Sans KR'"].map((f) => document.fonts.load(f, "가A"))); } catch (e) { }
+  const img = await new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = "assets/kf3/b_grip.jpg"; });
+  x.fillStyle = "#111"; x.fillRect(0, 0, W, H);
+  if (img) { const r = Math.max(W / img.width, H / img.height), w = img.width * r, h = img.height * r; x.save(); x.filter = "grayscale(1) contrast(1.15) brightness(.42)"; x.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); x.restore(); }
+  const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "rgba(17,17,17,.2)"); gr.addColorStop(.55, "rgba(17,17,17,.55)"); gr.addColorStop(1, "#111"); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+  const T = (t, f, X, Y, col = "#fff", al = "left") => { x.font = f; x.fillStyle = col; x.textAlign = al; x.fillText(t, X, Y); };
+  const K = "'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  const rows = DEMO_ON ? liveRows(S.me.gender).rows : [], rk = rows.findIndex((r) => r.uid === S.user.uid) + 1;
+  T("YOU vs WHO", "400 44px Anton", 72, 110); T(S.season.title, `500 28px ${K}`, W - 72, 104, "#cacacb", "right");
+  T(STAGES[stageIdx(S.season.current)].name, "400 64px Anton", 72, 470, "#cacacb");
+  const sc = sub.score || "";
+  let fs = 260; do { x.font = `400 ${fs}px Anton`; fs -= 8; } while (x.measureText(sc).width > W - 144 && fs > 80);
+  T(sc, `400 ${fs + 8}px Anton`, 66, 720);
+  if (sub.value != null && sub.rounds != null) T(`${sub.value} REPS`, "400 56px Anton", 72, 800, "#ff3b30");
+  x.fillStyle = "rgba(255,255,255,.25)"; x.fillRect(72, 880, W - 144, 2);
+  T(S.me.name, `900 84px ${K}`, 72, 1000); T(S.me.box || "", `500 30px ${K}`, 72, 1050, "#cacacb");
+  if (rk) { T(`${rk}위`, `900 110px ${K}`, W - 72, 1000, "#fff", "right"); T("LIVE RANK", "400 28px Anton", W - 72, 1050, "#9e9ea0", "right"); }
+  T("다음은 누구?", `700 38px ${K}`, 72, 1240); T("jiys101905-source.github.io/youvswho", `500 24px ${K}`, 72, 1292, "#9e9ea0");
+  T("UNDERDOGS CHALLENGE TOP DOGS", "400 26px Anton", W - 72, 1292, "#9e9ea0", "right");
+  const blob = await new Promise((ok) => c.toBlob(ok, "image/png")), url = URL.createObjectURL(blob), file = new File([blob], "youvswho_record.png", { type: "image/png" });
+  modal(`<h3>내 기록 카드</h3><img src="${url}" alt="기록 카드" style="width:100%;display:block;margin:8px 0 16px">
+    <div class="row wrap"><a class="btn red" href="${url}" download="youvswho_record.png">이미지 저장</a>${navigator.canShare?.({ files: [file] }) ? `<button class="btn ghost" id="shareRec">공유</button>` : ""}<button class="btn ghost" onclick="closeModal()">닫기</button></div>`);
+  const sb = $("#shareRec"); if (sb) sb.onclick = () => navigator.share({ files: [file], title: "YOU vs WHO 기록" }).catch(() => { });
+}
+
 /* ---------------- live leaderboard (current qualifier week) ---------------- */
 function liveRows(g) {
   const L = DEMO.live(g), m = S.mySub;
@@ -603,6 +631,7 @@ function subTracker(sub, w) {
     <div class="trk-rec">${id ? `<a class="trk-th" href="https://youtu.be/${id}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" onerror="this.remove()"><span>▶</span></a>` : ""}
       <div><small>내 기록</small><b class="num">${esc(sub.score || scoreText(sub, w))}</b><span class="dim">${esc({ public: "공개", unlisted: "일부공개", private: "비공개" }[sub.privacy] || "")} · ${sub.at?.seconds ? new Date(sub.at.seconds * 1000).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "방금"}</span></div></div>
     <ol class="trk-steps"><li class="on"><b>제출 완료</b></li><li class="on${done ? "" : " now"}"><b>심사</b><span>${done ? "완료" : "진행 중"}</span></li><li class="${done ? "on" : ""}"><b>판정</b><span class="pill ${v[1]}">${done ? v[0] : "대기"}</span></li><li><b>결과 발표</b><span>${ann ? `${mdw(ann)} 12:00` : ""}</span></li></ol>
+    <button type="button" class="btn sm ghost" id="recCard" style="margin-top:14px">기록 카드 만들기</button>
   </div>`;
 }
 function submitPanel(w, sub, status, ch, guest = false) {
@@ -646,6 +675,7 @@ function wireSubmit(w, stKey, sub, ch, status, entry) {
   f.querySelectorAll("[name=privacy]").forEach((r) => (r.onchange = pvn)); pvn();
   const jb = $("#judgeBtn"); if (jb) jb.onclick = () => openJudge(w.move || "cj", (r) => { ai = r; $("#judgeRes").textContent = `AI: ${r.reps}렙 · NO REP ${r.noReps}${r.unreadable ? " · 판독 불가 구간 있음 (선수 페널티 대상)" : ""}`; });
   const chb = $("#chBtn"); if (chb) chb.onclick = () => challengeModal(stKey);
+  const rcb = $("#recCard"); if (rcb) rcb.onclick = () => guard(() => recordCard(sub));
   f.onsubmit = (e) => {
     e.preventDefault();
     if (!S.user) return authModal("login");
