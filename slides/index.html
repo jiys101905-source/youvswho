@@ -221,6 +221,8 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
   .slide { position: relative; opacity: 1 !important; break-after: page; page-break-after: always; transition: none; }
   #bar, #notes, #help, video { display: none !important; }
 }
+.shotw { position: relative; }
+.demo-tag { position: absolute; right: 14px; bottom: 14px; background: #111; color: #fff; font: 600 17px/1 var(--ui); padding: 10px 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.25); }
 </style>
 </head>
 <body>
@@ -351,9 +353,9 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
 </section>
 
 <!-- 앱 화면 -->
-<section class="slide" data-notes="홈: 지금 진행 중인 1주차 마감 카운트다운, 상단에 실시간 상금. 아래 VS 무대는 ‘지금 순위대로라면 2주차에 붙을 상대’를 보여줘요.">
+<section class="slide" data-notes="시작: ‘지금부터 보여드리는 선수와 숫자는 리그가 돌아가는 모습을 보여드리려고 넣은 데모 데이터예요.’&#10;홈: 지금 진행 중인 1주차 마감 카운트다운, 상단에 실시간 상금. 아래 VS 무대는 ‘지금 순위대로라면 2주차에 붙을 상대’를 보여줘요.">
   <div class="pad"><div class="kick">App · 01 홈</div><div class="h">들어오자마자 ‘다음 상대’가 보여요</div>
-    <div class="app"><img src="shots/home_vs.jpg" alt="홈 화면">
+    <div class="app"><div class="shotw"><img src="shots/home_vs.jpg" alt="홈 화면"><span class="demo-tag">화면 속 선수 · 숫자는 시연용 데모 데이터</span></div>
       <div class="pts">
         <div><b>NEXT WEEK · YOU vs WHO</b><span>지금 1주차 순위대로라면 2주차에 붙게 될 1대1 대진을 VS 무대로 보여줘요.</span></div>
         <div><b>실시간 상금 · 마감 카운트다운</b><span>상단에서 상금과 남은 시간을 계속 보여줘서 참가 동기를 만들어요.</span></div>
@@ -363,7 +365,7 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
 </section>
 <section class="slide" data-notes="기록 제출: 오늘의 코드는 매일 바뀌어서 예전 영상을 재활용하지 못하게 해요. 영상은 선수 본인 유튜브에 올리고 링크만 내요. 라운드와 렙을 넣으면 총 렙이 자동 계산돼요.">
   <div class="pad"><div class="kick">App · 02 기록 제출</div><div class="h">기록과 영상은 유튜브 링크 하나로 내요</div>
-    <div class="app"><img src="shots/submit.jpg" alt="기록 제출 화면">
+    <div class="app"><div class="shotw"><img src="shots/submit.jpg" alt="기록 제출 화면"><span class="demo-tag">화면 속 선수 · 숫자는 시연용 데모 데이터</span></div>
       <div class="pts">
         <div><b>오늘의 코드</b><span>매일 바뀌는 코드를 영상 첫 3초에 비춰서, 그날 찍은 영상인지 확인해요.</span></div>
         <div><b>유튜브 링크 제출</b><span>공개 · 일부공개 · 비공개 모두 가능. 링크를 붙이면 미리보기로 바로 확인돼요.</span></div>
@@ -373,7 +375,7 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
 </section>
 <section class="slide" data-notes="랭킹: 제출하면 바로 실시간 순위에 올라가요. 이 순위가 그대로 2주차 1대1 대진이 돼요. 공개되는 건 이름·박스·기록뿐이고, 영상 링크 등 원본은 심사자만 봐요.">
   <div class="pad"><div class="kick">App · 03 랭킹</div><div class="h">제출하면 바로 실시간 순위에 올라가요</div>
-    <div class="app"><img src="shots/rank.jpg" alt="랭킹 화면">
+    <div class="app"><div class="shotw"><img src="shots/rank.jpg" alt="랭킹 화면"><span class="demo-tag">화면 속 선수 · 숫자는 시연용 데모 데이터</span></div>
       <div class="pts">
         <div><b>남자 · 여자 실시간 순위</b><span>1주차 기록 순서대로 바로 정렬돼요. 제출 인원도 함께 보여요.</span></div>
         <div><b>순위 = 2주차 대진</b><span>이 순위에서 바로 옆 사람이 2주차 1대1 상대가 돼요.</span></div>
@@ -383,7 +385,7 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
 </section>
 <section class="slide dark" data-notes="선수 페이지: 선수 한 명 한 명을 포스터처럼 보여줘요. 현재 순위와 1주차 기록, 실시간 예선 순위를 한 화면에서 볼 수 있어요.">
   <div class="pad"><div class="kick">App · 04 선수 페이지</div><div class="h">선수 한 명 한 명이 주인공이에요</div>
-    <div class="app"><img src="shots/athlete.jpg?v=2" alt="선수 페이지">
+    <div class="app"><div class="shotw"><img src="shots/athlete.jpg?v=2" alt="선수 페이지"><span class="demo-tag">화면 속 선수 · 숫자는 시연용 데모 데이터</span></div>
       <div class="pts">
         <div><b>포스터처럼 큰 이름</b><span>이름과 소속 박스를 크게 보여줘서 선수 한 명 한 명이 주인공이 돼요.</span></div>
         <div><b>현재 순위 · 1주차 기록</b><span>지금 몇 위인지, 어떤 기록을 냈는지 한눈에 보여줘요.</span></div>

@@ -221,6 +221,8 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
   .slide { position: relative; opacity: 1 !important; break-after: page; page-break-after: always; transition: none; }
   #bar, #notes, #help, video { display: none !important; }
 }
+.shotw { position: relative; }
+.demo-tag { position: absolute; right: 14px; bottom: 14px; background: #111; color: #fff; font: 600 17px/1 var(--ui); padding: 10px 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.25); }
 
 /* presenter copy */
 #deck { left: 0 !important; top: 0 !important; }
@@ -360,9 +362,9 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
 </section>
 
 <!-- 앱 화면 -->
-<section class="slide" data-notes="8/16 · 4:20–4:50&#10;&#10;이제 실제 앱 화면이에요.&#10;홈에 들어오면 ★&#x27;지금 순위대로라면 2주차에 붙을 상대&#x27;★를 VS 무대로 보여줘요.&#10;위에는 상금과 마감까지 남은 시간이 계속 보이고, 아래에는 방금 제출된 기록이 흘러가요.">
+<section class="slide" data-notes="8/16 · 4:20–4:50&#10;&#10;이제 실제 앱 화면이에요.&#10;★지금부터 보여드리는 선수와 숫자는 리그가 돌아가는 모습을 보여드리려고 넣은 데모 데이터예요.★&#10;홈에 들어오면 ★&#x27;지금 순위대로라면 2주차에 붙을 상대&#x27;★를 VS 무대로 보여줘요.&#10;위에는 상금과 마감까지 남은 시간이 계속 보이고, 아래에는 방금 제출된 기록이 흘러가요.">
   <div class="pad"><div class="kick">App · 01 홈</div><div class="h">들어오자마자 ‘다음 상대’가 보여요</div>
-    <div class="app"><img src="shots/home_vs.jpg" alt="홈 화면">
+    <div class="app"><div class="shotw"><img src="shots/home_vs.jpg" alt="홈 화면"><span class="demo-tag">화면 속 선수 · 숫자는 시연용 데모 데이터</span></div>
       <div class="pts">
         <div><b>NEXT WEEK · YOU vs WHO</b><span>지금 1주차 순위대로라면 2주차에 붙게 될 1대1 대진을 VS 무대로 보여줘요.</span></div>
         <div><b>실시간 상금 · 마감 카운트다운</b><span>상단에서 상금과 남은 시간을 계속 보여줘서 참가 동기를 만들어요.</span></div>
@@ -372,7 +374,7 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
 </section>
 <section class="slide" data-notes="9/16 · 4:50–5:20&#10;&#10;기록 제출은 ★유튜브 링크 하나★로 해요.&#10;선수가 자기 유튜브에 영상을 올리고, 공개든 비공개든 링크만 내면 돼요.&#10;★&#x27;오늘의 코드&#x27;★가 매일 바뀌는데, 이걸 영상 첫 3초에 비추게 해서 그날 찍은 영상인지 확인해요.&#10;라운드와 렙을 넣으면 총 렙이 자동으로 계산돼요.">
   <div class="pad"><div class="kick">App · 02 기록 제출</div><div class="h">기록과 영상은 유튜브 링크 하나로 내요</div>
-    <div class="app"><img src="shots/submit.jpg" alt="기록 제출 화면">
+    <div class="app"><div class="shotw"><img src="shots/submit.jpg" alt="기록 제출 화면"><span class="demo-tag">화면 속 선수 · 숫자는 시연용 데모 데이터</span></div>
       <div class="pts">
         <div><b>오늘의 코드</b><span>매일 바뀌는 코드를 영상 첫 3초에 비춰서, 그날 찍은 영상인지 확인해요.</span></div>
         <div><b>유튜브 링크 제출</b><span>공개 · 일부공개 · 비공개 모두 가능. 링크를 붙이면 미리보기로 바로 확인돼요.</span></div>
@@ -382,7 +384,7 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
 </section>
 <section class="slide" data-notes="10/16 · 5:20–5:50&#10;&#10;제출하면 ★바로 실시간 순위★에 올라가요.&#10;그리고 ★이 순위가 그대로 2주차 대진★이 돼요. 바로 옆 사람이 내 상대예요.&#10;순위표에는 이름, 박스, 기록만 보이고, 영상 링크 같은 원본은 심사자만 봐요.">
   <div class="pad"><div class="kick">App · 03 랭킹</div><div class="h">제출하면 바로 실시간 순위에 올라가요</div>
-    <div class="app"><img src="shots/rank.jpg" alt="랭킹 화면">
+    <div class="app"><div class="shotw"><img src="shots/rank.jpg" alt="랭킹 화면"><span class="demo-tag">화면 속 선수 · 숫자는 시연용 데모 데이터</span></div>
       <div class="pts">
         <div><b>남자 · 여자 실시간 순위</b><span>1주차 기록 순서대로 바로 정렬돼요. 제출 인원도 함께 보여요.</span></div>
         <div><b>순위 = 2주차 대진</b><span>이 순위에서 바로 옆 사람이 2주차 1대1 상대가 돼요.</span></div>
@@ -392,7 +394,7 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
 </section>
 <section class="slide dark" data-notes="11/16 · 5:50–6:20&#10;&#10;선수 한 명 한 명을 ★포스터처럼★ 보여줘요.&#10;이름과 소속 박스, 현재 순위, 1주차 기록, 실시간 예선 순위를 한 화면에서 볼 수 있어요.">
   <div class="pad"><div class="kick">App · 04 선수 페이지</div><div class="h">선수 한 명 한 명이 주인공이에요</div>
-    <div class="app"><img src="shots/athlete.jpg?v=2" alt="선수 페이지">
+    <div class="app"><div class="shotw"><img src="shots/athlete.jpg?v=2" alt="선수 페이지"><span class="demo-tag">화면 속 선수 · 숫자는 시연용 데모 데이터</span></div>
       <div class="pts">
         <div><b>포스터처럼 큰 이름</b><span>이름과 소속 박스를 크게 보여줘서 선수 한 명 한 명이 주인공이 돼요.</span></div>
         <div><b>현재 순위 · 1주차 기록</b><span>지금 몇 위인지, 어떤 기록을 냈는지 한눈에 보여줘요.</span></div>
@@ -420,7 +422,7 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
 </section>
 
 <!-- 실제 작동 -->
-<section class="slide" data-notes="13/16 · 7:00–7:30&#10;&#10;방금 말씀드린 게 진짜로 작동하는지 보여드릴게요.&#10;왼쪽은 Firebase의 ★회원 명부★예요. 누가 가입했고 ★언제 마지막으로 로그인했는지★가 자동으로 기록돼요. 이메일은 가렸어요.&#10;오른쪽은 ★데이터 창고★예요. 제가 사이트에서 직접 1주차 기록을 냈더니, ★&#x27;8라운드 + 12, 심사 대기&#x27;★로 실제로 저장됐어요.&#10;즉, ★사이트에서 가입하고 기록을 내면 진짜로 저장된다★는 증거예요.">
+<section class="slide" data-notes="13/16 · 7:00–7:30&#10;&#10;방금 말씀드린 게 진짜로 작동하는지 보여드릴게요.&#10;왼쪽은 Firebase의 ★회원 명부★예요. 지금은 테스트로 가입한 제 계정이 들어 있고, 누가 가입했고 ★언제 마지막으로 로그인했는지★가 자동으로 기록돼요. 이메일은 가렸어요.&#10;오른쪽은 ★데이터 창고★예요. ★제 계정으로 직접 가입하고 기록을 내 봤더니★, ★&#x27;8라운드 + 12, 심사 대기&#x27;★로 실제로 이렇게 저장됐어요.&#10;즉, ★사이트에서 가입하고 기록을 내면 진짜로 저장된다★는 증거예요.">
   <div class="pad"><div class="kick">Proof · Firebase</div><div class="h">회원가입 · 로그인 · 기록이 실제로 저장돼요</div>
     <div class="proof">
       <figure><img src="shots/fb_auth.jpg" alt="Firebase Authentication 사용자 목록"><figcaption><b>Authentication · 회원 목록</b><span>가입한 회원과 생성일 · 최종 로그인 날짜가 기록돼요. (이메일은 가림)</span></figcaption></figure>
@@ -466,7 +468,7 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
 </section>
 
 <!-- 12 · 마무리 -->
-<section class="slide camp close" data-notes="16/16 · 8:40–9:00 → 사이트 시연 9:00–10:00&#10;&#10;지금은 12월 첫 시즌이 진행 중이고, 다음은 박스 제휴로 매달 결승 장소를 바꾸고, 나중에는 지역 리그로 넓힐 거예요.&#10;★지켜볼 건가, 도전할 건가.★&#10;이제 실제 사이트에서 보여드릴게요. → &#x27;실제 사이트에서 확인하기&#x27; 클릭&#10;&#10;[사이트 시연 · 미리 로그인]&#10;1. 홈: &quot;방금 보신 VS 무대예요.&quot; 스크롤해서 기록 흐름까지&#10;2. 일정: 주차 박스 눌러서 &quot;1주차 WOD랑 기록 제출 화면이 여기 있어요.&quot;&#10;3. 랭킹: &quot;제출하면 여기 바로 올라가요.&quot;&#10;&#10;★&quot;이상 YOU vs WHO였습니다. 감사합니다.&quot;★">
+<section class="slide camp close" data-notes="16/16 · 8:40–9:00 → 사이트 시연 9:00–10:00&#10;&#10;지금은 12월 첫 시즌이 진행 중이고, 다음은 박스 제휴로 매달 결승 장소를 바꾸고, 나중에는 지역 리그로 넓힐 거예요.&#10;★지켜볼 건가, 도전할 건가.★&#10;이제 실제 사이트에서 보여드릴게요. → &#x27;실제 사이트에서 확인하기&#x27; 클릭&#10;&#10;[사이트 시연 가이드 · 미리 로그인 · 화면 125%]&#10;1. 홈 (15초): VS 무대 가리키며 &quot;아까 본 화면이에요. 지금 순위대로라면 2주차에 붙을 상대예요.&quot; → 위 상금·마감 시간 → 스크롤해서 기록 흐름까지&#10;2. 일정 (25초): &#x27;일정&#x27; → ★1주차 박스 클릭★ &quot;주차 박스를 누르면 그 주 WOD가 나와요.&quot; → 스크롤해서 기록 제출 칸: &quot;오늘의 코드, 유튜브 링크, 라운드·렙 넣으면 총 렙 자동 계산. 저는 이미 제출해서 심사 대기로 보여요.&quot; ★새로 제출 누르지 않기★&#10;3. 랭킹 (15초): &quot;제출하면 여기 바로 올라가요. 이 순위가 그대로 2주차 대진이에요.&quot; 남/여 전환 한 번&#10;(시간 남으면) 본선: 2주차 예상 대진 · 결승 8명 대진표 / About: 천천히 스크롤&#10;&#10;★&quot;이상 YOU vs WHO였습니다. 감사합니다.&quot;★&#10;&#10;[문제가 생기면] 로그인 풀림 → 로그인 없이 홈·랭킹만 / 인터넷 안 됨 → &quot;앞의 앱 화면 4장이 실제 사이트예요&quot; 하고 마무리 / 숫자 질문 → &quot;시연용 데모 데이터, 로그인·제출·저장은 실제로 작동해요&quot;">
   <img class="bg" src="bg/close.jpg?v=2" alt="">
   <div class="pad">
     <div class="road">
