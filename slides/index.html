@@ -40,7 +40,7 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
 
 /* campaign tile: full-bleed photo, headline burned in */
 .camp { color: #fff; background: #000; }
-.camp > img.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.camp > img.bg, .camp > video.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.08) brightness(.9); }
 .camp::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.45) 48%, rgba(0,0,0,.05) 100%); }
 .camp > *:not(img) { position: relative; z-index: 2; }
 .camp .pad, .camp .foot { position: absolute; z-index: 2; }
@@ -185,7 +185,23 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
 .close .yw { font-size: 110px; margin-top: 60px; display: flex; align-items: flex-end; gap: 40px; }
 .close .yw small { font-size: 52px; color: var(--stone); }
 
+.app { display: grid; grid-template-columns: 1fr 560px; gap: 64px; margin-top: 48px; }
+.app img { width: 100%; height: 700px; object-fit: cover; object-position: top; border: 1px solid var(--hair); display: block; }
+.dark .app img { border-color: #333; }
+.pts > div { padding: 28px 0; border-top: 1px solid var(--hair); }
+.dark .pts > div { border-color: #333; }
+.pts > div:last-child { border-bottom: 1px solid var(--hair); }
+.dark .pts > div:last-child { border-bottom-color: #333; }
+.pts b { display: block; font: 700 30px/1.3 var(--ui); }
+.pts span { display: block; font: 400 23px/1.55 var(--ui); color: var(--charcoal); margin-top: 8px; }
+.dark .pts span { color: var(--hair); }
+.proof { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 44px; }
+.proof figure img { width: 100%; height: 560px; object-fit: cover; object-position: left top; border: 1px solid var(--hair); display: block; }
+.proof figcaption { padding-top: 18px; }
+.proof figcaption b { display: block; font: 700 28px/1.3 var(--ui); }
+.proof figcaption span { display: block; font: 400 22px/1.5 var(--ui); color: var(--charcoal); margin-top: 6px; }
 /* backup */
+.close > video.bg, .close > img.bg { filter: grayscale(1) contrast(1.05) brightness(.38); }
 .bk img { position: absolute; left: 96px; right: 96px; top: 210px; width: 1728px; height: 780px; object-fit: cover; object-position: top; border: 1px solid var(--hair); }
 
 /* chrome (screen only) */
@@ -200,7 +216,7 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
   html, body { height: auto; overflow: visible; background: #fff; }
   #deck { position: static; transform: none !important; width: 1920px; height: auto; }
   .slide { position: relative; opacity: 1 !important; break-after: page; page-break-after: always; transition: none; }
-  #bar, #notes, #help, .film video, .film .hint { display: none !important; }
+  #bar, #notes, #help, video { display: none !important; }
 }
 </style>
 </head>
@@ -217,13 +233,6 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
     <div class="ko">언더독이 탑독에게 도전하는 크로스핏 1대1 리그</div>
     <span class="pill white cta">jiys101905-source.github.io/youvswho</span>
   </div>
-</section>
-
-<!-- 02 · 영상 -->
-<section class="slide film" data-film data-notes="0:10–0:40 · 24초 홍보 영상 (이 장에 오면 자동 재생, 클릭하면 일시정지).&#10;영상 속 인물은 AI로 만든 가상의 장면이에요.">
-  <img src="../assets/promo_poster.jpg" alt="홍보 영상 첫 장면">
-  <video id="film" src="../assets/promo_720.mp4?v=7" playsinline preload="auto"></video>
-  <span class="pill white hint">▶ 홍보 영상 24초 · jiys101905-source.github.io/youvswho</span>
 </section>
 
 <!-- 03 · 크로스핏이란 -->
@@ -338,23 +347,46 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
   <div class="foot"><span>인원은 참가자 50명일 때 예시예요. 인원이 몇 명이든 같은 구조로 돌아가요.</span><span>08</span></div>
 </section>
 
-<!-- 09 · 시연 -->
-<section class="slide dark" data-notes="4:30–7:30 · 실제 사이트 시연 (약 3분)&#10;준비: 사이트 탭 미리 열고 로그인, 제출할 YouTube 링크 복사.&#10;1) 홈: 상단 상금, NEXT WEEK VS 무대&#10;2) 일정: 주차 탭 → 1주차 WOD, 오늘의 코드&#10;3) 기록 제출: 라운드·렙(총 렙 자동 계산) → 링크 붙여넣기(미리보기) → 체크 3개 → 제출&#10;4) 랭킹: 내 이름이 실시간 순위에 올라간 것 확인&#10;5) 선수 페이지 → 도전장, 시간이 남으면 About 스크롤&#10;인터넷이 안 되면 13~16장 예비 화면으로.">
-  <div class="pad">
-    <div class="kick">Live demo</div>
-    <div class="h">실제 사이트로 보여드릴게요</div>
-    <div class="demo">
-      <div class="steps">
-        <div><em>1</em><div><b>홈</b><span>실시간 상금 · 2주차 예상 대진</span></div></div>
-        <div><em>2</em><div><b>일정</b><span>주차 탭 · 1주차 WOD · 오늘의 코드</span></div></div>
-        <div><em>3</em><div><b>기록 제출</b><span>기록 + YouTube 링크로 실제 제출</span></div></div>
-        <div><em>4</em><div><b>랭킹</b><span>방금 낸 내 기록이 순위에 반영</span></div></div>
-        <div><em>5</em><div><b>선수 · 소개</b><span>선수 포스터 · 도전장 · 스크롤 소개</span></div></div>
-      </div>
-      <div><img class="shot" src="shots/home.jpg" alt="홈 화면"><div class="url"><a class="pill white" href="https://jiys101905-source.github.io/youvswho/" target="_blank" rel="noopener" style="text-decoration:none">사이트 열기 ↗ jiys101905-source.github.io/youvswho</a></div></div>
-    </div>
-  </div>
-  <div class="foot"><span>YOU vs WHO</span><span>09</span></div>
+<!-- 앱 화면 -->
+<section class="slide" data-notes="홈: 지금 진행 중인 1주차 마감 카운트다운, 상단에 실시간 상금. 아래 VS 무대는 ‘지금 순위대로라면 2주차에 붙을 상대’를 보여줘요.">
+  <div class="pad"><div class="kick">App · 01 홈</div><div class="h">들어오자마자 ‘다음 상대’가 보여요</div>
+    <div class="app"><img src="shots/home_vs.jpg" alt="홈 화면">
+      <div class="pts">
+        <div><b>NEXT WEEK · YOU vs WHO</b><span>지금 1주차 순위대로라면 2주차에 붙게 될 1대1 대진을 VS 무대로 보여줘요.</span></div>
+        <div><b>실시간 상금 · 마감 카운트다운</b><span>상단에서 상금과 남은 시간을 계속 보여줘서 참가 동기를 만들어요.</span></div>
+        <div><b>최근 제출 기록 흐름</b><span>방금 제출된 기록이 뉴스 속보처럼 흘러가요.</span></div>
+      </div></div></div>
+  <div class="foot"><span>YOU vs WHO</span><span>app 1</span></div>
+</section>
+<section class="slide" data-notes="기록 제출: 오늘의 코드는 매일 바뀌어서 예전 영상을 재활용하지 못하게 해요. 영상은 선수 본인 유튜브에 올리고 링크만 내요. 라운드와 렙을 넣으면 총 렙이 자동 계산돼요.">
+  <div class="pad"><div class="kick">App · 02 기록 제출</div><div class="h">기록과 영상은 유튜브 링크 하나로 내요</div>
+    <div class="app"><img src="shots/submit.jpg" alt="기록 제출 화면">
+      <div class="pts">
+        <div><b>오늘의 코드</b><span>매일 바뀌는 코드를 영상 첫 3초에 비춰서, 그날 찍은 영상인지 확인해요.</span></div>
+        <div><b>유튜브 링크 제출</b><span>공개 · 일부공개 · 비공개 모두 가능. 링크를 붙이면 미리보기로 바로 확인돼요.</span></div>
+        <div><b>자동 계산 · 체크리스트</b><span>라운드와 렙을 넣으면 총 렙이 계산되고, 제출 전 확인 3가지를 체크해요.</span></div>
+      </div></div></div>
+  <div class="foot"><span>YOU vs WHO</span><span>app 2</span></div>
+</section>
+<section class="slide" data-notes="랭킹: 제출하면 바로 실시간 순위에 올라가요. 이 순위가 그대로 2주차 1대1 대진이 돼요. 공개되는 건 이름·박스·기록뿐이고, 영상 링크 등 원본은 심사자만 봐요.">
+  <div class="pad"><div class="kick">App · 03 랭킹</div><div class="h">제출하면 바로 실시간 순위에 올라가요</div>
+    <div class="app"><img src="shots/rank.jpg" alt="랭킹 화면">
+      <div class="pts">
+        <div><b>남자 · 여자 실시간 순위</b><span>1주차 기록 순서대로 바로 정렬돼요. 제출 인원도 함께 보여요.</span></div>
+        <div><b>순위 = 2주차 대진</b><span>이 순위에서 바로 옆 사람이 2주차 1대1 상대가 돼요.</span></div>
+        <div><b>필요한 것만 공개</b><span>순위표엔 이름 · 박스 · 기록만. 영상과 상세 기록은 심사자만 봐요.</span></div>
+      </div></div></div>
+  <div class="foot"><span>YOU vs WHO</span><span>app 3</span></div>
+</section>
+<section class="slide dark" data-notes="선수 페이지: 선수 한 명 한 명을 포스터처럼 보여줘요. ‘도전장 만들기’를 누르면 나 vs 이 선수 이미지가 인스타그램 비율로 만들어져서 바로 공유할 수 있어요.">
+  <div class="pad"><div class="kick">App · 04 선수 페이지</div><div class="h">선수 한 명 한 명이 주인공이에요</div>
+    <div class="app"><img src="shots/athlete.jpg" alt="선수 페이지">
+      <div class="pts">
+        <div><b>포스터처럼 큰 이름</b><span>현재 순위와 1주차 기록을 한눈에 보여줘요.</span></div>
+        <div><b>도전장 만들기</b><span>‘나 vs 이 선수’ 도전장 이미지를 인스타그램 비율로 바로 만들어 공유해요.</span></div>
+        <div><b>박스 · 커뮤니티로 확산</b><span>공유된 도전장이 다음 참가자를 데려오는 홍보 수단이 돼요.</span></div>
+      </div></div></div>
+  <div class="foot"><span>YOU vs WHO</span><span>app 4</span></div>
 </section>
 
 <!-- 10 · 사용한 서비스 -->
@@ -373,6 +405,26 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
     <div class="flow"><span class="box c">Claude로 개발</span><i>→</i><span class="box c">GitHub에 업로드</span><i>→</i><span class="box">Actions 자동 배포</span><i>→</i><span class="box c">공개 사이트</span><i>↔</i><span class="box c">Firebase 로그인 · 기록</span></div>
   </div>
   <div class="foot"><span>YOU vs WHO</span><span>10</span></div>
+</section>
+
+<!-- 실제 작동 -->
+<section class="slide" data-notes="Firebase 실제 화면: 왼쪽은 Authentication에 가입된 회원과 최종 로그인 날짜(이메일은 가림). 오른쪽은 Firestore에 실제로 저장된 1주차 기록 — 8라운드 + 12렙 = 252렙, 심사 대기(pending).">
+  <div class="pad"><div class="kick">Proof · Firebase</div><div class="h">회원가입 · 로그인 · 기록이 실제로 저장돼요</div>
+    <div class="proof">
+      <figure><img src="shots/fb_auth.jpg" alt="Firebase Authentication 사용자 목록"><figcaption><b>Authentication · 회원 목록</b><span>가입한 회원과 생성일 · 최종 로그인 날짜가 기록돼요. (이메일은 가림)</span></figcaption></figure>
+      <figure><img src="shots/fb_firestore.jpg" alt="Firestore에 저장된 기록" style="object-position:100% 70%"><figcaption><b>Firestore · 실제 제출 기록</b><span>1주차 기록 ‘8R + 12’(252렙), 공개 범위, 심사 상태 ‘pending’이 저장돼 있어요.</span></figcaption></figure>
+    </div></div>
+  <div class="foot"><span>YOU vs WHO</span><span>proof 1</span></div>
+</section>
+<section class="slide" data-notes="GitHub 실제 화면: 코드를 저장소에 올릴 때마다 Actions가 자동으로 배포하고, 초록 체크가 배포 성공이에요. 이 발표 슬라이드도 같은 방식으로 /slides/ 주소에 배포했어요.">
+  <div class="pad"><div class="kick">Proof · GitHub Pages · Actions</div><div class="h">올리면 자동으로 배포돼요</div>
+    <div class="app"><img src="shots/gh_actions.jpg" alt="GitHub Actions 배포 기록" style="object-position:left top">
+      <div class="pts">
+        <div><b>Deploy to GitHub Pages</b><span>main에 올릴 때마다 Actions가 실행되고, 초록 체크가 배포 성공이에요.</span></div>
+        <div><b>공개 주소</b><span>jiys101905-source.github.io/youvswho<br>이 발표 자료도 /slides/ 에 같은 방식으로 올렸어요.</span></div>
+        <div><b>비밀키 없음</b><span>저장소에 비밀키를 넣지 않았고, 데이터는 Firestore 보안 규칙으로 보호해요.</span></div>
+      </div></div></div>
+  <div class="foot"><span>YOU vs WHO</span><span>proof 2</span></div>
 </section>
 
 <!-- 11 · 수익 모델 -->
@@ -402,8 +454,9 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
 </section>
 
 <!-- 12 · 마무리 -->
-<section class="slide camp close" data-notes="9:20–10:00 · 로드맵 한 줄씩 → ‘지켜볼 건가, 도전할 건가.’로 마무리. 감사합니다.">
-  <img class="bg" src="../assets/kf3/b_roar.jpg" alt="">
+<section class="slide camp close" data-film data-notes="로드맵 한 줄씩 → ‘지켜볼 건가, 도전할 건가.’ → 이제 실제 사이트에서 확인해 볼게요(사이트 열기 버튼).">
+  <img class="bg" src="../assets/promo_poster.jpg" alt="">
+  <video class="bg" id="film" src="../assets/promo_720.mp4?v=7" muted loop playsinline preload="auto"></video>
   <div class="pad">
     <div class="road">
       <div><em>Now</em><b>12월 첫 시즌</b><span>1주차 예선 진행 중</span></div>
@@ -412,15 +465,9 @@ html, body { background: #000; height: 100%; overflow: hidden; font-family: var(
     </div>
     <div class="big">지켜볼 건가,<br>도전할 건가.</div>
     <div class="kick" style="margin-top:24px">스포츠AI메이커스 · 2024116036 지영서 · 감사합니다</div>
-    <div class="disp yw">You<small>vs</small>Who<span class="pill white" style="font-family:var(--ui);text-transform:none;margin-left:20px">jiys101905-source.github.io/youvswho</span></div>
+    <div class="disp yw">You<small>vs</small>Who<a class="pill white" href="https://jiys101905-source.github.io/youvswho/" target="_blank" rel="noopener" style="font-family:var(--ui);text-transform:none;margin-left:20px;text-decoration:none">실제 사이트에서 확인하기 ↗</a></div>
   </div>
 </section>
-
-<!-- 예비 화면 -->
-<section class="slide bk" data-notes="인터넷이 안 될 때만 쓰는 예비 화면이에요."><div class="pad"><div class="kick">Backup · 01</div><div class="h">홈 · 2주차 예상 대진</div></div><img src="shots/home_vs.jpg" alt=""><div class="foot"><span>NEXT WEEK · YOU vs WHO — 지금 순위대로라면 붙게 될 1대1</span><span>13</span></div></section>
-<section class="slide bk" data-notes="인터넷이 안 될 때만 쓰는 예비 화면이에요."><div class="pad"><div class="kick">Backup · 02</div><div class="h">일정 · 기록과 영상 제출</div></div><img src="shots/submit.jpg" alt=""><div class="foot"><span>오늘의 코드 → 원테이크 촬영 → YouTube 업로드 → 기록 + 링크 제출</span><span>14</span></div></section>
-<section class="slide bk" data-notes="인터넷이 안 될 때만 쓰는 예비 화면이에요."><div class="pad"><div class="kick">Backup · 03</div><div class="h">랭킹 · 실시간 순위</div></div><img src="shots/rank.jpg" alt=""><div class="foot"><span>제출하면 바로 순위에 반영돼요 (이름 · 박스 · 기록만 공개)</span><span>15</span></div></section>
-<section class="slide bk" data-notes="인터넷이 안 될 때만 쓰는 예비 화면이에요."><div class="pad"><div class="kick">Backup · 04</div><div class="h">선수 페이지 · 도전장</div></div><img src="shots/athlete.jpg" alt=""><div class="foot"><span>현재 순위와 1주차 기록, 인스타그램용 도전장 만들기</span><span>16</span></div></section>
 
 </div>
 <div id="bar"><i></i></div>
@@ -437,11 +484,8 @@ function show(n) {
   document.querySelector("#bar i").style.width = ((i + 1) / slides.length * 100) + "%";
   document.getElementById("notes").textContent = `${i + 1} / ${slides.length}\n` + (slides[i].dataset.notes || "");
   history.replaceState(null, "", "#" + (i + 1));
-  if (slides[i] === filmSlide) { film.currentTime = 0; film.play().then(() => filmSlide.classList.add("playing")).catch(() => {}); }
-  else { film.pause(); filmSlide.classList.remove("playing"); }
+  if (slides[i] === filmSlide) { film.muted = true; film.currentTime = 0; film.play().catch(() => {}); } else film.pause();
 }
-film.addEventListener("ended", () => filmSlide.classList.remove("playing"));
-filmSlide.addEventListener("click", (e) => { e.stopPropagation(); if (film.paused) { film.play(); filmSlide.classList.add("playing"); } else film.pause(); });
 addEventListener("keydown", (e) => {
   if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(i + 1); }
   else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(i - 1); }
@@ -449,9 +493,10 @@ addEventListener("keydown", (e) => {
   else if (e.key.toLowerCase() === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
   else if (e.key.toLowerCase() === "n") document.getElementById("notes").classList.toggle("show");
 });
-addEventListener("click", (e) => { if (e.target.closest("a, .film")) return; show(e.clientX > innerWidth / 3 ? i + 1 : i - 1); });
+addEventListener("click", (e) => { if (e.target.closest("a")) return; show(e.clientX > innerWidth / 3 ? i + 1 : i - 1); });
 let tx = null; addEventListener("touchstart", (e) => (tx = e.touches[0].clientX), { passive: true });
 addEventListener("touchend", (e) => { if (tx == null) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) show(d < 0 ? i + 1 : i - 1); tx = null; });
+slides.forEach((sl, k) => { const f = sl.querySelector(".foot span:last-child"); if (f) f.textContent = String(k + 1).padStart(2, "0"); });
 addEventListener("resize", fit); fit(); show(i);
 </script>
 </body>
