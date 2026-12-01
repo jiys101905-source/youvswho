@@ -3,8 +3,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, onSnapshot, serverTimestamp, writeBatch, getCountFromServer, increment, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { DEMO, DEMO_SEASON } from "./demo.js?v=202612012059";
-import { AIJudge } from "./aijudge.js?v=202612012059";
+import { DEMO, DEMO_SEASON } from "./demo.js?v=202612012102";
+import { AIJudge } from "./aijudge.js?v=202612012102";
 
 // Presentation demo: fictional December season on the real clock (1주차 live) + last month's results. ?demo=0 turns it off (remembered), ?demo=1 back on.
 const _dq = new URLSearchParams(location.search).get("demo");
@@ -422,7 +422,7 @@ async function home() {
         </div>
       </div>
       <div class="hero slide film" aria-label="3 / 3">
-        <video id="promo" src="assets/promo_720.mp4?v=1" poster="assets/promo_poster.jpg" muted loop playsinline preload="none"></video>
+        <video id="promo" src="assets/promo_720.mp4?v=2" poster="assets/promo_poster.jpg" muted loop playsinline preload="none"></video>
         <button class="btn onimg promo-snd" id="promoSnd">소리 켜기 · 풀 영상</button>
       </div>
     </div>
@@ -459,7 +459,7 @@ async function home() {
   const pv = $("#promo");
   if (pv) {
     new IntersectionObserver((es) => es.forEach((e) => (e.intersectionRatio > .6 ? pv.play().catch(() => { }) : pv.pause())), { threshold: [0, .6, 1] }).observe(pv);
-    $("#promoSnd").onclick = () => modal(`<video src="assets/promo_720.mp4?v=1" controls autoplay playsinline style="width:100%;display:block;background:#000"></video>`, true);
+    $("#promoSnd").onclick = () => modal(`<video src="assets/promo_720.mp4?v=2" controls autoplay playsinline style="width:100%;display:block;background:#000"></video>`, true);
   }
   // slider: swipe (scroll-snap), arrows, dots, auto-advance
   const sl = $("#slides"), dots = [...document.querySelectorAll("#dots button")];
