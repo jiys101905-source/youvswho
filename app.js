@@ -3,8 +3,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, onSnapshot, serverTimestamp, writeBatch, getCountFromServer, increment, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { DEMO, DEMO_SEASON } from "./demo.js?v=202612012246";
-import { AIJudge } from "./aijudge.js?v=202612012246";
+import { DEMO, DEMO_SEASON } from "./demo.js?v=202612020721";
 
 // Presentation demo: fictional December season on the real clock (1주차 live) + last month's results. ?demo=0 turns it off (remembered), ?demo=1 back on.
 const _dq = new URLSearchParams(location.search).get("demo");
@@ -739,14 +738,12 @@ function submitPanel(w, sub, status, ch, guest = false) {
     <p class="sf-pv dim" id="pvNote"></p>
     <label class="sf-l">제출 전 확인</label>
     <div class="chk">${["영상 처음에 오늘의 코드가 보여요", "끊김 없이 한 번에 찍었어요", "몸 전체와 무게 · 장비가 보여요"].map((t, i) => `<label><input type="checkbox" name="c${i}" required ${sub ? "checked" : ""}><span>${t}</span></label>`).join("")}</div>
-    <div class="row wrap" style="margin-top:14px"><button type="button" class="btn ghost sm" id="judgeBtn">AI 심판으로 렙 미리 확인</button><span class="dim" style="font-size:12px" id="judgeRes">${sub?.ai ? `AI: ${sub.ai.reps}렙 · NO REP ${sub.ai.noReps}${sub.ai.unreadable ? " · 판독 불가 구간 있음" : ""}` : "선택 · 폰 영상으로 바로 판독 (업로드 없음)"}</span></div>
     </fieldset>
     ${guest ? `<button type="button" class="btn red block sf-go" id="li">로그인하고 제출하기</button>` : `<button class="btn red block sf-go" ${lock ? "disabled" : ""}>${sub ? "수정해서 다시 제출" : "제출하기"}</button>`}
   </form>`;
 }
 function wireSubmit(w, stKey, sub, ch, status, entry) {
   const f = $("#sf"); if (!f) return;
-  let ai = sub?.ai || null;
   const rs = roundSize(w);
   // live total for AMRAP
   if (f.rounds) { const upd = () => { const t = (+f.rounds.value || 0) * rs + (+f.extra.value || 0); $("#tot").textContent = t; }; f.rounds.oninput = f.extra.oninput = upd; upd(); }
@@ -757,7 +754,6 @@ function wireSubmit(w, stKey, sub, ch, status, entry) {
   f.video.oninput = prev; prev();
   const pvn = () => { const v = f.querySelector("[name=privacy]:checked")?.value; $("#pvNote").textContent = { public: "누구나 볼 수 있어요. 결과 공개 후 다른 선수도 영상을 볼 수 있어요.", unlisted: "추천 · 링크가 있는 사람만 볼 수 있어요. 심사자는 링크로 바로 확인해요.", private: "YouTube 스튜디오 → 영상 → 공유에서 대회 공지의 심사 계정을 초대해 주세요. 공유가 안 되어 있으면 판독 불가로 처리돼요." }[v] || ""; };
   f.querySelectorAll("[name=privacy]").forEach((r) => (r.onchange = pvn)); pvn();
-  const jb = $("#judgeBtn"); if (jb) jb.onclick = () => openJudge(w.move || "cj", (r) => { ai = r; $("#judgeRes").textContent = `AI: ${r.reps}렙 · NO REP ${r.noReps}${r.unreadable ? " · 판독 불가 구간 있음 (선수 페널티 대상)" : ""}`; });
   const chb = $("#chBtn"); if (chb) chb.onclick = () => challengeModal(stKey);
   const rcb = $("#recCard"); if (rcb) rcb.onclick = () => guard(() => recordCard(sub));
   f.onsubmit = (e) => {
@@ -767,7 +763,7 @@ function wireSubmit(w, stKey, sub, ch, status, entry) {
       const video = f.video.value.trim();
       if (!ytId(video)) return toast("YouTube 링크를 확인해 주세요");
       const privacy = f.querySelector("[name=privacy]:checked")?.value || "unlisted";
-      let data = { uid: S.user.uid, stage: stKey, gender: S.me.gender, video, privacy, ai, verdict: "pending", at: serverTimestamp() };
+      let data = { uid: S.user.uid, stage: stKey, gender: S.me.gender, video, privacy, verdict: "pending", at: serverTimestamp() };
       if (w.scoring === "time") {
         const capR = f.capReps.value === "" ? null : Number(f.capReps.value);
         if (capR != null) { data.capped = true; data.capReps = capR; data.timeSec = (w.cap || 12) * 60; data.sortKey = (w.cap || 12) * 60 + capR; data.score = `CAP + ${capR}`; }
@@ -809,25 +805,6 @@ function renderResults(res, w, label = "") {
   const byG = { M: rows.filter((r) => r.gender === "M"), F: rows.filter((r) => r.gender === "F") };
   const tbl = (arr) => arr.length ? `<table><tr><th>#</th><th>선수</th><th>기록</th><th class="r">포드</th><th class="r">백분위</th><th class="r">예선P</th><th class="r">레이팅</th></tr>${arr.map((r, i) => `<tr class="${r.uid === S.user?.uid ? "me" : ""}"><td class="rk">${i + 1}</td><td><a href="#/u/${r.uid}">${esc(r.name)}</a>${r.upset ? ` <span class="pill red">UPSET</span>` : ""}${r.flag ? ` <span class="pill gold">검토</span>` : ""}</td><td class="mono">${esc(r.score)}</td><td class="r mono">${r.podW}-${r.podL}</td><td class="r mono">${pct(r.pct)}</td><td class="r mono">${r.qp.toFixed(1)}</td><td class="r mono">${r.dr >= 0 ? "+" : ""}${Math.round(r.dr)}</td></tr>`).join("")}</table>` : `<div class="empty">결과 없음</div>`;
   box.innerHTML = `<div class="sec"><h2>${label ? esc(label) + " 결과" : "전체 결과"}</h2></div><div class="grid g2"><div class="card"><h3>남자</h3>${tbl(byG.M)}</div><div class="card"><h3>여자</h3>${tbl(byG.F)}</div></div>`;
-}
-
-/* ---------------- AI judge modal ---------------- */
-function openJudge(move, done) {
-  modal(`<h2>AI 심판</h2><p class="muted" style="margin-top:0">영상은 이 기기에서만 분석돼요. 17개 관절을 추적해 렙과 NO REP을 셉니다.</p>
-  <div class="row wrap"><select id="jm" style="width:auto"><option value="cj">클린 & 저크 / 오버헤드 락아웃</option><option value="mu">링·바 머슬업</option><option value="squat">스쿼트·월볼 (힙이 무릎 아래)</option><option value="generic">팔 오버헤드 (푸시업·풀업 대체)</option></select>
-  <label class="btn ghost sm" style="margin:0">영상 선택<input type="file" id="jf" accept="video/*" hidden></label></div>
-  <div class="judge" style="margin-top:12px"><canvas id="jc" width="640" height="360"></canvas><div class="hud" id="jh"><span class="pill">대기</span></div></div>
-  <p class="dim" style="font-size:12px">AI 판독은 1차 기준이에요. 이후 상대 선수 검토 → 관리자 확정 순서로 결정돼요. 관절이 화면 밖이거나 가려진 구간은 '판독 불가'로 표시되고 그 렙은 인정되지 않아요.</p>
-  <div class="row"><button class="btn ghost" onclick="closeModal()">닫기</button><span class="sp"></span><button class="btn red" id="jok" disabled>이 결과 사용</button></div>`, true);
-  $("#jm").value = move;
-  let result = null;
-  $("#jf").onchange = async (e) => {
-    const file = e.target.files[0]; if (!file) return;
-    const j = new AIJudge($("#jc"), (h) => { $("#jh").innerHTML = h; });
-    try { result = await j.run(file, $("#jm").value); $("#jok").disabled = false; }
-    catch (err) { console.error(err); $("#jh").innerHTML = `<span class="pill red">모델 로드 실패: 네트워크를 확인하세요</span>`; }
-  };
-  $("#jok").onclick = () => { closeModal(); done(result); };
 }
 
 /* ---------------- RANK ---------------- */
