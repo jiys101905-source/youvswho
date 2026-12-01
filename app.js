@@ -3,8 +3,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, onSnapshot, serverTimestamp, writeBatch, getCountFromServer, increment, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { DEMO, DEMO_SEASON } from "./demo.js?v=202612010940";
-import { AIJudge } from "./aijudge.js?v=202612010940";
+import { DEMO, DEMO_SEASON } from "./demo.js?v=202612010951";
+import { AIJudge } from "./aijudge.js?v=202612010951";
 
 // Presentation demo: fictional December season on the real clock (1주차 live) + last month's results. ?demo=0 turns it off (remembered), ?demo=1 back on.
 const _dq = new URLSearchParams(location.search).get("demo");
@@ -222,12 +222,13 @@ async function loadSeason() {
   if (DEMO_ON) { S.seasonId = DEMO_SEASON; S.season = DEMO.season(defaultSeason(DEMO_SEASON)); }
 }
 async function loadMe() {
-  if (!S.user) { S.me = null; S.admin = false; return; }
+  if (!S.user) { S.me = null; S.admin = false; S.mySub = null; return; }
   const d = await getDoc(doc(db, "users", S.user.uid));
   S.me = d.exists() ? { id: d.id, ...d.data() } : null;
   const a = await getDoc(doc(db, "config", "admins"));
   S.admin = a.exists() && (a.data().uids || []).includes(S.user.uid);
   S.adminsExist = a.exists();
+  if (S.me && S.season) { const sb = await safeData(doc(db, "subs", S.seasonId + "_" + S.season.current + "_" + S.user.uid)); S.mySub = sb ? { ...sb, name: S.me.name, box: S.me.box || "", rating: S.me.rating } : null; }
 }
 async function usersBy(gender) {
   const qs = await getDocs(query(collection(db, "users"), where("gender", "==", gender)));
@@ -269,6 +270,12 @@ async function route() {
 window.addEventListener("hashchange", route);
 
 /* ---------------- live leaderboard (current qualifier week) ---------------- */
+function liveRows(g) {
+  const L = DEMO.live(g), m = S.mySub;
+  if (!m || m.gender !== g || m.sortKey == null) return L;
+  const rows = [...L.rows.filter((r) => r.uid !== S.user?.uid), { uid: S.user.uid, name: m.name, box: m.box, rating: Math.round(m.rating), score: m.score || "", sortKey: m.sortKey }].sort((a, b) => a.sortKey - b.sortKey);
+  return { rows, entered: L.entered + 1 };
+}
 function liveTable(rows, n = 1e9, compact = false) {
   return `<table><tr><th>#</th><th>선수</th>${compact ? "" : "<th>박스</th>"}<th class="r">기록</th>${compact ? "" : `<th class="r">레이팅</th>`}</tr>${rows.slice(0, n).map((r, i) => `<tr class="${r.uid === S.user?.uid ? "me" : ""}"><td class="rk">${i + 1}</td><td><a href="#/u/${r.uid}">${esc(r.name)}</a>${r.defending ? `<span class="tag">디펜딩</span>` : ""}</td>${compact ? "" : `<td class="dim">${esc(r.box)}</td>`}<td class="r mono">${esc(r.score)}</td>${compact ? "" : `<td class="r mono">${r.rating}</td>`}</tr>`).join("")}</table>`;
 }
@@ -316,7 +323,7 @@ async function home() {
   </div>
 
   ${DEMO_ON && S.season.current === "W1" ? `<div class="sec"><h2>${esc(STAGES[0].name)} · 실시간 순위</h2><a class="link" href="#/rank">전체 순위</a></div>
-  <div class="grid g2">${["M", "F"].map((g) => { const L = DEMO.live(g); return `<div class="card"><h3>${G[g]} TOP 5 <span class="pill">제출 ${L.rows.length} / ${L.entered}명</span></h3>${liveTable(L.rows, 5, true)}</div>`; }).join("")}</div>` : ""}
+  <div class="grid g2">${["M", "F"].map((g) => { const L = liveRows(g); return `<div class="card"><h3>${G[g]} TOP 5 <span class="pill">제출 ${L.rows.length} / ${L.entered}명</span></h3>${liveTable(L.rows, 5, true)}</div>`; }).join("")}</div>` : ""}
 
   <div class="sec"><h2>다음은 누구?</h2></div>
   <div class="card cta">
@@ -403,7 +410,7 @@ async function wod() {
   const panel = (k) => {
     const t = T[k], st = stateOf(k), ww = s.wods[k] || {};
     if (st === "soon") return `<div class="wk-cd"><span>WOD 공개까지</span><b data-cd="${+t.open}">${cdText(t.open)}</b><span>${mdw(t.open)} ${hm(t.open)}</span></div><div class="wk-lock">WOD는 공개 시각에 이곳에 열려요</div>`;
-    if (st === "live") return `<div class="wk-cd live"><span>${k === "FINAL" ? "THE FINAL까지" : "기록 마감까지"}</span><b data-cd="${+(t.close || t.day)}">${cdText(t.close || t.day)}</b></div><pre class="wodtxt big">${esc(ww.desc || "")}</pre>`;
+    if (st === "live") return `<div class="wk-cd live"><span>${k === "FINAL" ? "THE FINAL까지" : "기록 마감까지"}</span><b data-cd="${+(t.close || t.day)}">${cdText(t.close || t.day)}</b></div><pre class="wodtxt big">${esc(ww.desc || "")}</pre>${k === cur && k !== "FINAL" ? `<button class="btn red wk-go" data-goto="submit">기록 · 영상 제출하기</button>` : ""}`;
     return `<div class="wk-cd done"><span>종료</span><b>결과 발표 완료</b></div><pre class="wodtxt big">${esc(ww.desc || "")}</pre>`;
   };
   const ne = nextEvent(S.seasonId);
@@ -423,11 +430,18 @@ async function wod() {
       <div class="wk-panel">${panel(k)}</div>
     </div>`).join("")}
   </section>`).join("")}
-  <div class="sec"><h2>참가</h2></div>
-  <div class="grid g2">
-    <div class="card" id="act"></div>
-    <div class="card"><h3>오늘의 코드</h3><div class="big">${code}</div><p class="muted" style="font-size:14px;margin:12px 0 0">영상 시작 전에 종이에 써서 화면에 비춰 주세요.</p></div>
-  </div>
+  <section class="subm" id="submit">
+    <div class="subm-head"><span>${esc(st.name)} · ${esc(statusLabel)}</span><h2>SUBMIT</h2><p>기록 · 영상 제출</p></div>
+    <div class="subm-grid">
+      <ol class="subm-steps">
+        <li><em>01</em><div><b>오늘의 코드를 종이에 쓰기</b><p>촬영 시작할 때 화면에 3초 이상 비춰 주세요. 코드는 매일 바뀌어요.</p><div class="subm-code">${code}</div></div></li>
+        <li><em>02</em><div><b>한 번에 끊김 없이 촬영</b><p>시작 신호부터 끝까지 원테이크로 찍어 주세요. 몸 전체와 장비(무게, 박스 높이, 로우 모니터)가 보여야 해요.</p></div></li>
+        <li><em>03</em><div><b>내 YouTube 계정에 업로드</b><p>공개 · 일부공개 · 비공개 모두 가능해요. 비공개는 심사 계정에 공유해야 볼 수 있어요.</p></div></li>
+        <li><em>04</em><div><b>기록과 링크 제출</b><p>심사자가 링크로 영상을 확인하고 렙과 무브먼트 기준을 판정해요. 마감 전까지 몇 번이든 수정할 수 있어요.</p></div></li>
+      </ol>
+      <div class="card subm-form" id="act"></div>
+    </div>
+  </section>
   <div id="podBox"></div>
   <div id="resBox"></div>`;
   tickCountdowns();
@@ -436,7 +450,7 @@ async function wod() {
   if (st.kind === "final") {
     act.innerHTML = `<h3>THE FINAL</h3><p style="font-size:18px;font-weight:500;margin:0">${esc(s.final.box)}</p><p class="muted">${mdw(sched(S.seasonId).FINAL.sat)} ${esc(s.final.time)} ${esc(s.final.addr)}</p>${s.final.stream ? `<a class="btn red" target="_blank" rel="noopener" href="${esc(s.final.stream)}">무료 라이브 보기</a>` : `<span class="pill">라이브 링크는 결승 당일 공개</span>`}`;
   } else if (!S.user) {
-    act.innerHTML = `<h3>참가하려면</h3><button class="btn red" id="li">로그인 / 가입</button>`;
+    act.innerHTML = st.kind === "qual" && status === "live" ? submitPanel(w, null, status, null, true) : `<h3>참가하려면</h3><button class="btn red" id="li">로그인 / 가입</button>`;
     $("#li").onclick = () => authModal("login");
   } else if (!S.me) {
     act.innerHTML = `<p class="muted">선수 프로필이 없어요. 다시 로그인해 주세요.</p>`;
@@ -450,11 +464,13 @@ async function wod() {
     const en = $("#enter"); if (en) en.onclick = () => guard(async () => { await setDoc(doc(db, "entries", stKey + "_" + S.user.uid), { uid: S.user.uid, stage: stKey, gender: S.me.gender, rating: S.me.rating, name: S.me.name, at: serverTimestamp() }); toast("신청 완료!"); route(); });
     const cn = $("#cancel"); if (cn) cn.onclick = () => guard(async () => { await deleteDoc(doc(db, "entries", stKey + "_" + S.user.uid)); toast("신청을 취소했어요"); route(); });
   } else if (status === "live") {
-    act.innerHTML = entry ? submitPanel(w, sub, status, ch) : `<h3>이번 주 미신청</h3><p class="muted">접수가 마감됐어요. 다음 주차에 신청해 주세요.</p>`;
+    act.innerHTML = submitPanel(w, sub, status, ch);   // 예선은 제출하면 자동으로 참가 신청돼요
   } else {
     act.innerHTML = `<h3>마감</h3><p class="muted">결과가 아래에 공개돼요.</p>`;
   }
-  wireSubmit(w, stKey, sub, ch, status);
+  wireSubmit(w, stKey, sub, ch, status, entry);
+  document.querySelectorAll("[data-goto]").forEach((b) => (b.onclick = () => document.getElementById(b.dataset.goto)?.scrollIntoView({ behavior: "smooth", block: "start" })));
+  S.mySub = sub && S.me ? { ...sub, name: S.me.name, box: S.me.box || "", rating: S.me.rating } : null;
   // pod
   if (pod) {
     const mates = await Promise.all(pod.members.map(async (u) => { const d = await getDoc(doc(db, "users", u)); return { id: u, ...(d.data() || {}) }; }));
@@ -464,41 +480,88 @@ async function wod() {
   }
   if (res) renderResults(res, w, resLabel);
   else if (DEMO_ON && st.kind === "qual" && status === "live") {
-    $("#resBox").innerHTML = `<div class="sec"><h2>${esc(st.name)} · 실시간 순위</h2><a class="link" href="#/rank">전체 순위</a></div><div class="grid g2">${["M", "F"].map((g) => { const L = DEMO.live(g); return `<div class="card"><h3>${G[g]} <span class="pill">제출 ${L.rows.length} / ${L.entered}명</span></h3>${liveTable(L.rows, 15, true)}</div>`; }).join("")}</div>`;
+    $("#resBox").innerHTML = `<div class="sec"><h2>${esc(st.name)} · 실시간 순위</h2><a class="link" href="#/rank">전체 순위</a></div><div class="grid g2">${["M", "F"].map((g) => { const L = liveRows(g); return `<div class="card"><h3>${G[g]} <span class="pill">제출 ${L.rows.length} / ${L.entered}명</span></h3>${liveTable(L.rows, 15, true)}</div>`; }).join("")}</div>`;
   }
 }
 function dailyCode() { const d = new Date(); const n = (d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) * 7919 % 9000 + 1000; return "YW-" + n; }
-function submitPanel(w, sub, status, ch) {
+function roundSize(w) {   // AMRAP: reps in one round, from the WOD text (e.g. 10+10+10 = 30)
+  if (w.roundReps) return w.roundReps;
+  const lines = (w.desc || "").split("\n").slice(1); let n = 0;
+  for (const l of lines) { if (!l.trim()) break; const m = l.match(/^(\d+)\s/); if (m) n += +m[1]; }
+  return n || 0;
+}
+const VERDICT = { pending: ["심사 중", ""], ok: ["인정", "green"], penalty: ["페널티 적용", "gold"], dq: ["실격", "red"] };
+function subTracker(sub, w) {
+  const v = VERDICT[sub.verdict] || VERDICT.pending, done = sub.verdict && sub.verdict !== "pending";
+  const T = sched(S.seasonId)[S.season.current], ann = T?.close ? new Date(T.close.getFullYear(), T.close.getMonth(), T.close.getDate() + 1, 12) : null;
+  const id = ytId(sub.video);
+  return `<div class="trk">
+    <div class="trk-rec">${id ? `<a class="trk-th" href="https://youtu.be/${id}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" onerror="this.remove()"><span>▶</span></a>` : ""}
+      <div><small>내 기록</small><b class="num">${esc(sub.score || scoreText(sub, w))}</b><span class="dim">${esc({ public: "공개", unlisted: "일부공개", private: "비공개" }[sub.privacy] || "")} · ${sub.at?.seconds ? new Date(sub.at.seconds * 1000).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "방금"}</span></div></div>
+    <ol class="trk-steps"><li class="on"><b>제출 완료</b></li><li class="on${done ? "" : " now"}"><b>심사</b><span>${done ? "완료" : "진행 중"}</span></li><li class="${done ? "on" : ""}"><b>판정</b><span class="pill ${v[1]}">${done ? v[0] : "대기"}</span></li><li><b>결과 발표</b><span>${ann ? `${mdw(ann)} 12:00` : ""}</span></li></ol>
+  </div>`;
+}
+function submitPanel(w, sub, status, ch, guest = false) {
   const isQual = STAGES[stageIdx(S.season.current)].kind === "qual";
-  const lock = status !== "live";
-  return `<h3>기록 제출 ${sub ? `<span class="pill green">제출됨</span>` : ""}</h3>
-  ${isQual ? `<div class="note" style="margin-bottom:10px">${ch ? `도전 선언: <b>${esc(ch.toName)}</b> (${Math.round(ch.toRating)}) — 이 선수보다 기록이 좋으면 업셋!` : `도전은 <b>기록 제출 전에</b> 선언해야 해요. 주 1회 무료.`} ${!ch && !sub ? `<button class="btn sm red" id="chBtn" style="margin-left:6px">도전 상대 고르기</button>` : ""}</div>` : ""}
-  <form id="sf">
-    ${w.scoring === "time" ? `<div class="grid g2"><div><label>완료 시간 (분:초)</label><input name="time" placeholder="08:41" pattern="\\d{1,2}:\\d{2}"></div><div><label>타임캡에 걸렸다면 남은 렙</label><input name="capReps" type="number" min="0" placeholder="비워두면 완주"></div></div>`
-      : `<label>기록 (${esc(w.unit || "reps")})</label><input name="value" type="number" step="any" min="0" required>`}
-    <label>영상 링크 (YouTube 일부공개)</label><input name="video" placeholder="https://youtu.be/..." required value="${esc(sub?.video || "")}">
-    <div class="row wrap" style="margin-top:12px"><button type="button" class="btn ghost sm" id="judgeBtn">📱 AI 심판으로 렙 확인</button><span class="dim" style="font-size:12px" id="judgeRes">${sub?.ai ? `AI: ${sub.ai.reps}렙 · NO REP ${sub.ai.noReps}${sub.ai.unreadable ? " · 판독 불가 구간 있음" : ""}` : "폰에 저장된 영상으로 바로 판독해요 (서버 업로드 없음)"}</span></div>
-    <button class="btn red block" style="margin-top:14px" ${lock ? "disabled" : ""}>${sub ? "기록 수정" : "기록 제출"}</button>
+  const lock = status !== "live", rs = roundSize(w), amrap = w.scoring !== "time" && /^AMRAP/i.test(w.desc || "") && rs;
+  const pv = sub?.privacy || "unlisted";
+  return `<h3>${sub ? "제출 현황" : "기록 · 영상 제출"} ${sub ? `<span class="pill green">제출됨</span>` : ""}</h3>
+  ${sub ? subTracker(sub, w) + `<p class="dim" style="font-size:13px;margin:0 0 6px">마감 전까지 아래에서 수정할 수 있어요. 수정하면 다시 심사해요.</p>` : ""}
+  ${isQual && !guest && (ch || !sub) ? `<div class="note" style="margin-bottom:14px">${ch ? `도전 선언: <b>${esc(ch.toName)}</b> (${Math.round(ch.toRating)}) — 이 선수보다 기록이 좋으면 업셋!` : `도전은 <b>기록 제출 전에</b> 선언해야 해요. 주 1회 무료.`} ${!ch && !sub ? `<button type="button" class="btn sm red" id="chBtn" style="margin-left:6px">도전 상대 고르기</button>` : ""}</div>` : ""}
+  <form id="sf" class="sf">
+    <fieldset ${guest || lock ? "disabled" : ""}>
+    <label class="sf-l">기록</label>
+    ${w.scoring === "time" ? `<div class="sf-row"><div><input name="time" placeholder="08:41" pattern="\\d{1,2}:\\d{2}" value="${sub && !sub.capped && sub.timeSec ? fmtTime(sub.timeSec) : ""}"><small>완료 시간 (분:초)</small></div><div><input name="capReps" type="number" min="0" placeholder="—" value="${sub?.capped ? sub.capReps : ""}"><small>타임캡이면 남은 렙</small></div></div>`
+      : amrap ? `<div class="sf-row"><div><input name="rounds" type="number" min="0" required placeholder="0" value="${sub?.rounds ?? ""}"><small>완료 라운드</small></div><div><input name="extra" type="number" min="0" max="${rs - 1}" required placeholder="0" value="${sub?.extra ?? ""}"><small>추가 렙 (0–${rs - 1})</small></div><div class="sf-tot"><b id="tot">${sub?.value ?? 0}</b><small>총 렙 · 1라운드 ${rs}렙</small></div></div>`
+      : `<input name="value" type="number" step="any" min="0" required value="${sub?.value ?? ""}"><small class="dim">${esc(w.unit || "reps")}</small>`}
+    <label class="sf-l">YouTube 영상 링크</label>
+    <input name="video" placeholder="https://youtu.be/…  또는  https://www.youtube.com/watch?v=…" required value="${esc(sub?.video || "")}">
+    <div class="ytp" id="ytp"></div>
+    <label class="sf-l">공개 범위</label>
+    <div class="seg">${[["public", "공개"], ["unlisted", "일부공개"], ["private", "비공개"]].map(([k, l]) => `<label><input type="radio" name="privacy" value="${k}" ${pv === k ? "checked" : ""}><span>${l}</span></label>`).join("")}</div>
+    <p class="sf-pv dim" id="pvNote"></p>
+    <label class="sf-l">제출 전 확인</label>
+    <div class="chk">${["영상 처음에 오늘의 코드가 보여요", "끊김 없이 한 번에 찍었어요", "몸 전체와 무게 · 장비가 보여요"].map((t, i) => `<label><input type="checkbox" name="c${i}" required ${sub ? "checked" : ""}><span>${t}</span></label>`).join("")}</div>
+    <div class="row wrap" style="margin-top:14px"><button type="button" class="btn ghost sm" id="judgeBtn">AI 심판으로 렙 미리 확인</button><span class="dim" style="font-size:12px" id="judgeRes">${sub?.ai ? `AI: ${sub.ai.reps}렙 · NO REP ${sub.ai.noReps}${sub.ai.unreadable ? " · 판독 불가 구간 있음" : ""}` : "선택 · 폰 영상으로 바로 판독 (업로드 없음)"}</span></div>
+    </fieldset>
+    ${guest ? `<button type="button" class="btn red block sf-go" id="li">로그인하고 제출하기</button>` : `<button class="btn red block sf-go" ${lock ? "disabled" : ""}>${sub ? "수정해서 다시 제출" : "제출하기"}</button>`}
   </form>`;
 }
-function wireSubmit(w, stKey, sub, ch, status) {
+function wireSubmit(w, stKey, sub, ch, status, entry) {
   const f = $("#sf"); if (!f) return;
   let ai = sub?.ai || null;
-  $("#judgeBtn").onclick = () => openJudge(w.move || "cj", (r) => { ai = r; $("#judgeRes").textContent = `AI: ${r.reps}렙 · NO REP ${r.noReps}${r.unreadable ? " · 판독 불가 구간 있음 (선수 페널티 대상)" : ""}`; });
+  const rs = roundSize(w);
+  // live total for AMRAP
+  if (f.rounds) { const upd = () => { const t = (+f.rounds.value || 0) * rs + (+f.extra.value || 0); $("#tot").textContent = t; }; f.rounds.oninput = f.extra.oninput = upd; upd(); }
+  // YouTube preview
+  const prev = () => { const id = ytId(f.video.value.trim()), box = $("#ytp");
+    if (!f.video.value.trim()) { box.innerHTML = ""; return; }
+    box.innerHTML = id ? `<div class="ytp-ok"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ytp-ph',textContent:'미리보기 없음 · 비공개 영상일 수 있어요'}))"><div><b>링크 확인됨</b><span class="mono">youtu.be/${id}</span><a href="https://youtu.be/${id}" target="_blank" rel="noopener">새 창에서 보기</a></div></div>` : `<div class="ytp-bad">YouTube 영상 링크가 아니에요. 공유 버튼의 링크를 붙여 넣어 주세요.</div>`; };
+  f.video.oninput = prev; prev();
+  const pvn = () => { const v = f.querySelector("[name=privacy]:checked")?.value; $("#pvNote").textContent = { public: "누구나 볼 수 있어요. 결과 공개 후 다른 선수도 영상을 볼 수 있어요.", unlisted: "추천 · 링크가 있는 사람만 볼 수 있어요. 심사자는 링크로 바로 확인해요.", private: "YouTube 스튜디오 → 영상 → 공유에서 대회 공지의 심사 계정을 초대해 주세요. 공유가 안 되어 있으면 판독 불가로 처리돼요." }[v] || ""; };
+  f.querySelectorAll("[name=privacy]").forEach((r) => (r.onchange = pvn)); pvn();
+  const jb = $("#judgeBtn"); if (jb) jb.onclick = () => openJudge(w.move || "cj", (r) => { ai = r; $("#judgeRes").textContent = `AI: ${r.reps}렙 · NO REP ${r.noReps}${r.unreadable ? " · 판독 불가 구간 있음 (선수 페널티 대상)" : ""}`; });
   const chb = $("#chBtn"); if (chb) chb.onclick = () => challengeModal(stKey);
   f.onsubmit = (e) => {
     e.preventDefault();
+    if (!S.user) return authModal("login");
     guard(async () => {
       const video = f.video.value.trim();
       if (!ytId(video)) return toast("YouTube 링크를 확인해 주세요");
-      let data = { uid: S.user.uid, stage: stKey, gender: S.me.gender, video, ai, verdict: "pending", at: serverTimestamp() };
+      const privacy = f.querySelector("[name=privacy]:checked")?.value || "unlisted";
+      let data = { uid: S.user.uid, stage: stKey, gender: S.me.gender, video, privacy, ai, verdict: "pending", at: serverTimestamp() };
       if (w.scoring === "time") {
         const capR = f.capReps.value === "" ? null : Number(f.capReps.value);
-        if (capR != null) { data.capped = true; data.capReps = capR; data.timeSec = (w.cap || 12) * 60; data.sortKey = (w.cap || 12) * 60 + capR; }
-        else { const m = f.time.value.match(/^(\d{1,2}):(\d{2})$/); if (!m) return toast("시간을 08:41 형식으로 입력하세요"); data.capped = false; data.timeSec = +m[1] * 60 + +m[2]; data.sortKey = data.timeSec; if (data.timeSec > (w.cap || 99) * 60) return toast("타임캡을 넘었어요. 남은 렙으로 입력하세요"); }
-      } else { data.value = Number(f.value.value); data.sortKey = -data.value; }
+        if (capR != null) { data.capped = true; data.capReps = capR; data.timeSec = (w.cap || 12) * 60; data.sortKey = (w.cap || 12) * 60 + capR; data.score = `CAP + ${capR}`; }
+        else { const m = f.time.value.match(/^(\d{1,2}):(\d{2})$/); if (!m) return toast("시간을 08:41 형식으로 입력하세요"); data.capped = false; data.timeSec = +m[1] * 60 + +m[2]; data.sortKey = data.timeSec; data.score = fmtTime(data.timeSec); if (data.timeSec > (w.cap || 99) * 60) return toast("타임캡을 넘었어요. 남은 렙으로 입력하세요"); }
+      } else if (f.rounds) {
+        const r = +f.rounds.value, x = +f.extra.value; if (x >= rs) return toast(`추가 렙은 ${rs - 1}개까지예요`);
+        data.rounds = r; data.extra = x; data.value = r * rs + x; data.sortKey = -data.value; data.score = `${r}R + ${x}`;
+      } else { data.value = Number(f.value.value); data.sortKey = -data.value; data.score = `${data.value} ${w.unit || "reps"}`; }
+      if (!entry && STAGES[stageIdx(S.season.current)].kind === "qual")   // 예선: 제출이 곧 참가 신청
+        await setDoc(doc(db, "entries", stKey + "_" + S.user.uid), { uid: S.user.uid, stage: stKey, gender: S.me.gender, rating: S.me.rating, name: S.me.name, at: serverTimestamp() });
       await setDoc(doc(db, "subs", stKey + "_" + S.user.uid), data);
-      toast("제출 완료! 마감 전까지 다른 선수에게 기록은 보이지 않아요.");
+      toast(sub ? "수정했어요. 다시 심사해요." : "제출 완료! 심사자가 영상을 확인할게요.");
       route();
     });
   };
@@ -562,7 +625,7 @@ async function rank(arg) {
   view.innerHTML = `
   <div class="row wrap"><div class="ph"><h1 class="pagehead">Ranking</h1><span class="ph-ko">랭킹</span></div><span class="sp"></span><div class="seg"><button class="${g === "M" ? "on" : ""}" onclick="location.hash='#/rank/M'">남자</button><button class="${g === "F" ? "on" : ""}" onclick="location.hash='#/rank/F'">여자</button></div></div>
   <div class="grid g2">
-    ${DEMO_ON && !st.length ? (() => { const L = DEMO.live(g); return `<div class="card"><h3>${esc(STAGES[stageIdx(S.season.current)].name)} 실시간 순위 <span class="pill">제출 ${L.rows.length} / ${L.entered}명</span></h3>${liveTable(L.rows)}</div>`; })() : `<div class="card"><h3>예선 포인트 · ${esc(S.season.title)} <span class="pill">${field}명</span></h3>
+    ${DEMO_ON && !st.length ? (() => { const L = liveRows(g); return `<div class="card"><h3>${esc(STAGES[stageIdx(S.season.current)].name)} 실시간 순위 <span class="pill">제출 ${L.rows.length} / ${L.entered}명</span></h3>${liveTable(L.rows)}</div>`; })() : `<div class="card"><h3>예선 포인트 · ${esc(S.season.title)} <span class="pill">${field}명</span></h3>
       ${st.length ? `<table><tr><th>#</th><th>선수</th><th class="r">예선P</th><th class="r">업셋점수</th><th></th></tr>${st.map((x, i) => `<tr class="${x.uid === S.user?.uid ? "me" : ""}"><td class="rk">${i + 1}</td><td><a href="#/u/${x.uid}">${esc(x.name)}</a></td><td class="r mono">${x.qp.toFixed(1)}</td><td class="r mono">${x.upsetScore ? Math.round(x.upsetScore) : "–"}</td><td class="r">${!x.pro && (top14.has(x.uid) || wcs.has(x.uid)) ? `<span class="pill">Pro 필요</span>` : top14.has(x.uid) ? `<span class="pill green">진출권</span>` : wcs.has(x.uid) ? `<span class="pill gold">와일드카드</span>` : ""}</td></tr>`).join("")}</table>` : `<div class="empty">아직 마감된 예선 주차가 없어요.</div>`}
     </div>`}
     <div class="card"><h3>레이팅 (통산)</h3>
@@ -737,7 +800,7 @@ async function adminPage() {
   $("#wipe").onclick = () => guard(wipeDemo);
   // queue
   const q = subs.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => x.verdict === "pending" || x.flag || reviews.docs.some((r) => r.data().target === x.uid));
-  $("#queue").innerHTML = q.length ? `<table><tr><th>선수</th><th>기록</th><th>AI</th><th>영상</th><th></th></tr>${q.map((x) => `<tr><td>${esc(x.uid.slice(0, 6))}</td><td class="mono">${esc(scoreText(x, s.wods[cur]))}</td><td class="mono">${x.ai ? `${x.ai.reps}렙/NR ${x.ai.noReps}${x.ai.unreadable ? "/판독불가" : ""}` : "-"}</td><td>${ytId(x.video) ? `<a target="_blank" rel="noopener" href="https://youtu.be/${ytId(x.video)}">보기</a>` : "-"}</td><td class="r"><button class="btn sm ghost" data-v="ok" data-id="${x.id}">인정</button> <button class="btn sm ghost" data-v="penalty" data-id="${x.id}">페널티</button> <button class="btn sm ghost" data-v="dq" data-id="${x.id}">실격</button></td></tr>`).join("")}</table>` : `<div class="empty">판독 대기 없음</div>`;
+  $("#queue").innerHTML = q.length ? `<table><tr><th>선수</th><th>기록</th><th>AI</th><th>영상</th><th></th></tr>${q.map((x) => `<tr><td>${esc(x.uid.slice(0, 6))}</td><td class="mono">${esc(x.score || scoreText(x, s.wods[cur]))}${x.privacy === "private" ? ` <span class="pill gold">비공개·공유 확인</span>` : ""}</td><td class="mono">${x.ai ? `${x.ai.reps}렙/NR ${x.ai.noReps}${x.ai.unreadable ? "/판독불가" : ""}` : "-"}</td><td>${ytId(x.video) ? `<a target="_blank" rel="noopener" href="https://youtu.be/${ytId(x.video)}">보기</a>` : "-"}</td><td class="r"><button class="btn sm ghost" data-v="ok" data-id="${x.id}">인정</button> <button class="btn sm ghost" data-v="penalty" data-id="${x.id}">페널티</button> <button class="btn sm ghost" data-v="dq" data-id="${x.id}">실격</button></td></tr>`).join("")}</table>` : `<div class="empty">판독 대기 없음</div>`;
   document.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => guard(async () => {
     const id = b.dataset.id, v = b.dataset.v, upd = { verdict: v };
     const sd = (await getDoc(doc(db, "subs", id))).data();
