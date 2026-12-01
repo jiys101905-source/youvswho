@@ -396,7 +396,7 @@ a.card{display:block;color:inherit}
 
 /* ---- About: scroll story ---- */
 .story{width:100vw;margin-left:calc(50% - 50vw);margin-top:-32px;background:#111}
-.st{height:180vh;position:relative}
+.story .st{height:180vh;position:relative}
 .st-stick{position:sticky;top:0;height:100vh;overflow:hidden;color:#fff}
 .st-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(calc(1.18 - var(--p,0) * .18));filter:grayscale(.15);transition:transform .1s linear}
 .st-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.55) 45%,rgba(0,0,0,.1) 100%),linear-gradient(0deg,rgba(0,0,0,.6),transparent 40%)}
@@ -528,3 +528,16 @@ html,body{overflow-x:clip}
 .faq p{margin:12px 0 0;color:#4b4b4d;line-height:1.75;font-size:15px}
 @media (max-width:860px){.scrub{height:1000vh}.sc-txt{left:20px;right:20px;bottom:14vh}.sc-steps{grid-template-columns:1fr 1fr;gap:14px}.sc-steps em{font-size:30px}.faq{grid-template-columns:1fr}.about-more{padding:64px 0 24px}.sc-b{font-size:15px}}
 .story.scrub{margin-bottom:0}
+
+/* ---- 2주차 예상 대진 ---- */
+.h2h-box{margin-top:18px}
+.h2h-box h4{font-size:14px;font-weight:600;margin:0 0 10px;display:flex;justify-content:space-between}
+.h2h-box h4 small{font-weight:400;color:#707072}
+.h2h{color:#111;display:grid;grid-template-columns:1fr 64px 1fr;align-items:center;background:#fff;border:1px solid #e5e5e5;padding:10px 14px;margin-bottom:6px;font-size:15px}
+.h2h span:last-child{text-align:right}
+.h2h em{font-style:normal;font-family:Anton,Inter,sans-serif;color:#707072;margin-right:8px}
+.h2h span:last-child em{margin:0 8px 0 0}
+.h2h i{font-style:normal;font-family:Anton,Inter,sans-serif;text-align:center;font-size:18px}
+.h2h.me{background:#111;color:#fff;border-color:#111}
+.h2h-gap{text-align:center;color:#9e9ea0;line-height:1;margin:2px 0 8px}
+.sf textarea{width:100%;box-sizing:border-box;border-radius:0;background:#fff;border:1px solid #cacacb;font:inherit;font-size:15px;padding:12px 14px;min-height:0}

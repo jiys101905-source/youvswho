@@ -3,8 +3,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, onSnapshot, serverTimestamp, writeBatch, getCountFromServer, increment, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { DEMO, DEMO_SEASON } from "./demo.js?v=202612012126";
-import { AIJudge } from "./aijudge.js?v=202612012126";
+import { DEMO, DEMO_SEASON } from "./demo.js?v=202612012214";
+import { AIJudge } from "./aijudge.js?v=202612012214";
 
 // Presentation demo: fictional December season on the real clock (1주차 live) + last month's results. ?demo=0 turns it off (remembered), ?demo=1 back on.
 const _dq = new URLSearchParams(location.search).get("demo");
@@ -30,22 +30,20 @@ const RULE = {
   ladderBase: 300, ladderStep: 100, champStreak: 3,
   qualifiers: 14, wildcards: 2, wildcardPct: 0.30,
   pro: 4900, viewer: 990, box: 50000, poolShare: 0.40, tax: 0.044,
-  split: { "1": .45, "2": .20, "3": .09, "4": .06, QF: .03, R16: .01 },
+  split: { "1": .45, "2": .20, "3": .09, "4": .06, QF: .05 },   // QF = each 5–8th place
   tierAt: 200, regionAt: 2000,
 };
 const STAGES = [
-  { key: "W1", name: "WHO'S NEXT 1", kind: "qual", when: "1주차" },
-  { key: "W2", name: "WHO'S NEXT 2", kind: "qual", when: "2주차" },
-  { key: "R16", name: "16강", kind: "video", when: "3주차" },
-  { key: "QF", name: "8강", kind: "video", when: "3주차" },
+  { key: "W1", name: "WHO'S NEXT", kind: "qual", when: "1주차" },     // 예선: 주최 WOD로 전체 순위
+  { key: "W2", name: "YOU vs WHO", kind: "h2h", when: "2주차" },      // 1대1: 붙은 순위끼리, 각자 WOD 1개씩
+  { key: "W3", name: "THE CUT", kind: "qual", when: "3주차" },        // 검증: 생존자 전원 주최 WOD 2개 → 상위 8명
   { key: "FINAL", name: "THE FINAL", kind: "final", when: "4주차 토요일" },
 ];
-// 4 weeks: W1, W2, week 3 = 16강 + 8강, week 4 weekend = THE FINAL
 const WEEKS = [
-  { n: 1, name: "WHO'S NEXT 1", ko: "온라인 예선 1", keys: ["W1"], img: "assets/kf3/n_bike.jpg" },
-  { n: 2, name: "WHO'S NEXT 2", ko: "온라인 예선 2", keys: ["W2"], img: "assets/kf3/n_mu1.jpg" },
-  { n: 3, name: "Top 16 · Top 8", ko: "16강 · 8강", keys: ["R16", "QF"], img: "assets/kf3/g_sne.jpg" },
-  { n: 4, name: "THE FINAL", ko: "결승", keys: ["FINAL"], img: "assets/kf3/n_shake.jpg" },
+  { n: 1, name: "WHO'S NEXT", ko: "온라인 예선", keys: ["W1"], img: "assets/kf3/n_bike.jpg" },
+  { n: 2, name: "YOU vs WHO", ko: "1대1 대결", keys: ["W2"], img: "assets/kf3/n_mu1.jpg" },
+  { n: 3, name: "THE CUT", ko: "검증 라운드", keys: ["W3"], img: "assets/kf3/g_sne.jpg" },
+  { n: 4, name: "THE FINAL", ko: "결승 · 8명", keys: ["FINAL"], img: "assets/kf3/n_shake.jpg" },
 ];
 // release (WOD 공개) and close (마감) times for a series "YYYY-MM"
 function sched(id) {
@@ -56,8 +54,7 @@ function sched(id) {
   return {
     W1: { open: D(0), close: D(6, 23, 59) },
     W2: { open: D(7), close: D(13, 23, 59) },
-    R16: { open: D(14), close: D(16, 23, 59) },
-    QF: { open: D(17), close: D(20, 23, 59) },
+    W3: { open: D(14), close: D(20, 23, 59) },
     FINAL: { open: D(21), day: new Date(sat.getFullYear(), sat.getMonth(), sat.getDate(), 13), sat, sun },
   };
 }
@@ -69,9 +66,8 @@ function nextEvent(id, now = NOW()) {
   const T = sched(id);
   const ev = [
     [T.W1.open, "1주차 WOD 공개까지"], [T.W1.close, "1주차 마감까지"],
-    [T.W2.open, "2주차 WOD 공개까지"], [T.W2.close, "2주차 마감까지"],
-    [T.R16.open, "16강 WOD 공개까지"], [T.R16.close, "16강 마감까지"],
-    [T.QF.open, "8강 WOD 공개까지"], [T.QF.close, "8강 마감까지"],
+    [T.W2.open, "2주차 대진 공개까지"], [T.W2.close, "2주차 마감까지"],
+    [T.W3.open, "3주차 WOD 공개까지"], [T.W3.close, "3주차 마감까지"],
     [T.FINAL.open, "결승 WOD 공개까지"], [T.FINAL.day, "THE FINAL까지"],
   ];
   return ev.find((e) => e[0] > now) || null;
@@ -135,16 +131,15 @@ function defaultSeason(id) {
   const d = (n) => { const x = new Date(first); x.setDate(1 + n); return ymd(x); };
   return {
     id, title: `${y}년 ${m}월 시리즈`, current: "W1",
-    status: { W1: "reg", W2: "wait", R16: "wait", QF: "wait", FINAL: "wait" },
-    dates: { W1: d(0), W2: d(7), R16: d(14), QF: d(17), FINAL: ymd(sched(id).FINAL.sat) },
+    status: { W1: "reg", W2: "wait", W3: "wait", FINAL: "wait" },
+    dates: { W1: d(0), W2: d(7), W3: d(14), FINAL: ymd(sched(id).FINAL.sat) },
     wods: {
       W1: { title: "WHO'S NEXT 1", scoring: "reps", unit: "reps", cap: 12, desc: "AMRAP 12:00\n10 Calorie row\n10 Toes-to-bar\n10 Alternating dumbbell snatches (22.5 / 15kg)\n\n기록: 총 렙 수 · 동점이면 마지막 라운드를 끝낸 시각", move: "generic" },
-      W2: { title: "WHO'S NEXT 2", scoring: "time", cap: 13, desc: "3 Rounds for time · Time cap 13:00\n40 Double-unders\n12 Power cleans (70 / 48kg)\n9 Chest-to-bar pull-ups\n\n캡에 걸리면 남은 렙 1개당 1초 추가", move: "generic" },
-      R16: { title: "16강", scoring: "time", cap: 14, desc: "4 Rounds for time · Time cap 14:00\n12 Thrusters (43 / 29kg)\n9 Bar-facing burpees\n6 Bar muscle-ups", move: "generic" },
-      QF: { title: "8강", scoring: "time", cap: 14, desc: "3 Rounds for time · Time cap 14:00\n15 Overhead squats (61 / 43kg)\n10 Handstand push-ups\n12 Box jump-overs (24 / 20in)", move: "generic" },
-      FINAL: { title: "THE FINAL", scoring: "time", cap: 12, desc: "Event 1 · 준결승 13:00\n4 Rounds for time · Time cap 10:00\n8 Deadlifts (143 / 102kg)\n12 Burpee box jump-overs (24 / 20in)\n2 Rope climbs (4.5m)\n\nEvent 2 · 3·4위전 16:00 · 결승 16:40\n3 Rounds for time · Time cap 12:00\n20 Calorie assault bike (여 15)\n7 Ring muscle-ups\n5 Touch-and-go power snatches (84 / 57kg)", move: "generic" },
+      W2: { title: "YOU vs WHO", scoring: "h2h", cap: 10, desc: "1대1 · 선수 WOD 대결\n예선 순위가 붙은 두 선수가 맞붙어요 (50 vs 49 … 2 vs 1)\n\n① 각자 WOD 1개 제출 · 타임캡 10분 이내 · 화 23:59까지\n② 두 WOD 모두 수행하고 영상 제출 · 일 23:59까지\n③ 2승이면 승리 · 1승 1패면 타이브레이커\n\n타이브레이커 (주최 측)\nFor time · Time cap 5:00\n30 Wall-ball shots (9 / 6kg)\n20 Bar-facing burpees", move: "generic" },
+      W3: { title: "THE CUT", scoring: "time", cap: 14, desc: "2주차 생존자 전원 · 두 이벤트 순위 합산 → 상위 8명\n\nEvent 1 · For time · Time cap 14:00\n4 Rounds\n12 Thrusters (43 / 29kg)\n9 Bar-facing burpees\n6 Bar muscle-ups\n\nEvent 2 · For time · Time cap 14:00\n3 Rounds\n15 Overhead squats (61 / 43kg)\n10 Handstand push-ups\n12 Box jump-overs (24 / 20in)", move: "generic" },
+      FINAL: { title: "THE FINAL", scoring: "time", cap: 10, desc: "8명 · 하루 · 단판 승부\n파이널리스트 8명은 각자 WOD 1개를 미리 제출해요 (10분 캡)\n매 경기 순위가 낮은 선수(언더독)가 WOD를 골라요\n\n13:00  8강\n15:00  준결승\n16:30  3·4위전\n17:10  결승", move: "generic" },
     },
-    final: { box: "개최 박스 모집 중", addr: "", time: "13:00", stream: "", sponsors: 0, note: "준결승 13:00 → 3·4위전 16:00 → 결승 16:40" },
+    final: { box: "개최 박스 모집 중", addr: "", time: "13:00", stream: "", sponsors: 0, note: "8강 13:00 → 준결승 15:00 → 3·4위전 16:30 → 결승 17:10" },
     bracket: {},
     createdAt: serverTimestamp(),
   };
@@ -387,6 +382,35 @@ async function recordCard(sub) {
   const sb = $("#shareRec"); if (sb) sb.onclick = () => navigator.share({ files: [file], title: "YOU vs WHO 기록" }).catch(() => { });
 }
 
+/* ---------------- 2주차 1대1: 붙은 순위끼리 (홀수면 1위 부전승) ---------------- */
+function h2hPairs(rows) {
+  const out = [], n = rows.length; let i = n % 2 ? 1 : 0;
+  if (n % 2) out.push([rows[0], null]);
+  for (; i < n; i += 2) out.push([rows[i], rows[i + 1]]);
+  return out;
+}
+function h2hPreview() {
+  const g = S.me?.gender || "M", rows = liveRows(g).rows, P = h2hPairs(rows);
+  const mine = S.user ? P.find((p) => p.some((x) => x?.uid === S.user.uid)) : null;
+  const show = [...P.slice(0, 4), ...(P.length > 6 ? [P[P.length - 1]] : [])];
+  const pr = ([a, b], cls = "") => { const ra = rows.indexOf(a) + 1, rb = b ? rows.indexOf(b) + 1 : 0; return `<div class="h2h ${cls}"><span><em>${ra}</em>${esc(a.name)}</span><i>${b ? "VS" : "부전승"}</i><span>${b ? `<em>${rb}</em>${esc(b.name)}` : ""}</span></div>`; };
+  return `<div class="h2h-box"><h4>지금 순위대로라면 · ${G[g]} 예상 대진 <small>${P.length}경기</small></h4>${mine ? `<p class="dim" style="font-size:12px;margin:0 0 6px">내 예상 대진</p>${pr(mine, "me")}<p class="dim" style="font-size:12px;margin:12px 0 6px">상위 대진</p>` : ""}${show.map((p, i) => (i === 4 ? `<div class="h2h-gap">⋮</div>` : "") + pr(p)).join("")}
+    <button class="btn ghost sm" id="h2hDemo" style="margin-top:14px">2주차 WOD 제출 화면 미리보기</button></div>`;
+}
+function h2hForm(locked = true) {
+  return `<h3>2주차 · 1대1 제출</h3>
+  <form class="sf"><fieldset ${locked ? "disabled" : ""}>
+    <label class="sf-l">① 내 WOD (화요일 23:59까지)</label>
+    <textarea rows="5" placeholder="예) For time · Time cap 8:00\n21-15-9\nDeadlifts (100 / 70kg)\nBar-facing burpees"></textarea>
+    <div class="sf-row"><div><input type="number" min="1" max="10" placeholder="8"><small>타임캡 (최대 10분)</small></div><div><input placeholder="바벨, 풀업바"><small>필요 장비 (일반 박스 장비만)</small></div></div>
+    <label class="sf-l">② 내 WOD 기록 · 영상</label>
+    <div class="sf-row"><div><input placeholder="6:42"><small>기록</small></div><div><input placeholder="https://youtu.be/…"><small>YouTube 링크</small></div></div>
+    <label class="sf-l">③ 상대 WOD 기록 · 영상 (수요일 0시 공개)</label>
+    <div class="sf-row"><div><input placeholder="8R + 3"><small>기록</small></div><div><input placeholder="https://youtu.be/…"><small>YouTube 링크</small></div></div>
+    <p class="dim" style="font-size:13px;line-height:1.6;margin:12px 0 0">두 WOD 모두 내가 이기면 승리, 1승 1패면 주최 측 타이브레이커 WOD(5분 캡)로 결판을 내요. 심사자가 두 영상을 모두 확인해요.</p>
+  </fieldset><button type="button" class="btn red block sf-go" disabled>${locked ? "12월 8일 대진 공개 후 열려요" : "제출하기"}</button></form>`;
+}
+
 /* ---------------- live leaderboard (current qualifier week) ---------------- */
 function liveRows(g) {
   const L = DEMO.live(g), m = S.mySub;
@@ -424,12 +448,12 @@ async function home() {
         <div class="in">
           <div class="kicker">${esc(s.title)} 상금</div>
           <h1>${P.pool > 0 ? won(P.pool) : "Prize"}</h1>
-          <div class="prize">${[["우승", "1"], ["준우승", "2"], ["3위", "3"], ["4위", "4"], ["8강", "QF"], ["16강", "R16"]].map(([l, k]) => `<div><span>${l}</span><b>${prize(k)}</b></div>`).join("")}</div>
+          <div class="prize">${[["우승", "1"], ["준우승", "2"], ["3위", "3"], ["4위", "4"], ["5–8위", "QF"]].map(([l, k]) => `<div><span>${l}</span><b>${prize(k)}</b></div>`).join("")}</div>
           <a class="btn onimg" href="#/about">자세히</a>
         </div>
       </div>
       <div class="hero slide film" aria-label="3 / 3">
-        <video id="promo" src="assets/promo_720.mp4?v=5" poster="assets/promo_poster.jpg?v=3" muted loop playsinline preload="none"></video>
+        <video id="promo" src="assets/promo_720.mp4?v=6" poster="assets/promo_poster.jpg?v=3" muted loop playsinline preload="none"></video>
         <button class="btn onimg promo-snd" id="promoSnd">소리 켜기 · 풀 영상</button>
       </div>
     </div>
@@ -466,7 +490,7 @@ async function home() {
   const pv = $("#promo");
   if (pv) {
     new IntersectionObserver((es) => es.forEach((e) => (e.intersectionRatio > .6 ? pv.play().catch(() => { }) : pv.pause())), { threshold: [0, .6, 1] }).observe(pv);
-    $("#promoSnd").onclick = () => modal(`<video src="assets/promo_720.mp4?v=5" controls autoplay playsinline style="width:100%;display:block;background:#000"></video>`, true);
+    $("#promoSnd").onclick = () => modal(`<video src="assets/promo_720.mp4?v=6" controls autoplay playsinline style="width:100%;display:block;background:#000"></video>`, true);
   }
   // slider: swipe (scroll-snap), arrows, dots, auto-advance
   const sl = $("#slides"), dots = [...document.querySelectorAll("#dots button")];
@@ -489,15 +513,15 @@ async function about() {
     [1, 26, `<span class="sc-k">YOU vs WHO</span><h2>Every top dog<br>was an underdog.</h2><p class="sc-ko">모든 탑독은 언더독이었다.</p><span class="st-hint">SCROLL</span>`],
     [27, 48, `<span class="sc-k">WHAT</span><h2>1 vs 1.<br>Every month.</h2><p class="sc-ko">크로스핏 1대1 챌린지</p><p class="sc-b">박스도, 지역도, 경력도 상관없어요. 매달 새 시리즈가 열리고 누구든 온라인 예선부터 시작해 오프라인 결승 무대까지 올라갈 수 있어요. 언더독이 탑독을 이기는 순간을 모두가 실시간으로 지켜봐요.</p>`],
     [49, 70, `<span class="sc-k">HOW</span><h2>One month.<br>Four weeks.</h2><ol class="sc-weeks">
-      <li><em>W1</em><b>WHO'S NEXT 1</b><span>온라인 예선 · ${md(T.W1.open)}–${md(T.W1.close)}</span></li>
-      <li><em>W2</em><b>WHO'S NEXT 2</b><span>온라인 예선 · ${md(T.W2.open)}–${md(T.W2.close)}</span></li>
-      <li><em>W3</em><b>TOP 16 · TOP 8</b><span>1대1 영상 본선 · ${md(T.R16.open)}–${md(T.QF.close)}</span></li>
-      <li><em>W4</em><b>THE FINAL</b><span>오프라인 결승 · ${mdw(T.FINAL.sat)}</span></li></ol>`],
-    [71, 86, `<span class="sc-k">CHALLENGE</span><h2>Pick your<br>top dog.</h2><p class="sc-ko">도전과 업셋</p><p class="sc-b">주 1회, 통산 순위에서 나보다 최대 <b>10계단 위</b> 선수를 지목해요. 그 주 기록이 더 좋으면 <b>업셋</b>. 규칙은 이게 전부예요.</p>`],
+      <li><em>W1</em><b>WHO'S NEXT</b><span>예선 · 주최 측 WOD로 전체 순위 · ${md(T.W1.open)}–${md(T.W1.close)}</span></li>
+      <li><em>W2</em><b>YOU vs WHO</b><span>1대1 · 붙은 순위끼리 각자 WOD · ${md(T.W2.open)}–${md(T.W2.close)}</span></li>
+      <li><em>W3</em><b>THE CUT</b><span>검증 · 주최 측 WOD 2개로 상위 8명 · ${md(T.W3.open)}–${md(T.W3.close)}</span></li>
+      <li><em>W4</em><b>THE FINAL</b><span>오프라인 결승 · 8명 · ${mdw(T.FINAL.sat)}</span></li></ol>`],
+    [71, 86, `<span class="sc-k">WEEK 2</span><h2>Bring<br>your WOD.</h2><p class="sc-ko">내 WOD로 붙는 1대1</p><p class="sc-b">예선에서 바로 옆 순위 선수와 맞붙어요(50 vs 49 … 2 vs 1). 두 선수가 각자 <b>10분 이내 WOD</b>를 하나씩 내고 둘 다 수행해요. 2승이면 승리, 1승 1패면 주최 측 타이브레이커. 순위가 낮은 쪽이 이기면 <b>업셋</b>.</p>`],
     [87, 110, `<span class="sc-k">SUBMIT</span><h2>Film it.<br>Prove it.</h2><div class="sc-steps"><div><em>01</em><b>오늘의 코드</b><span>종이에 써서 첫 3초에 비추기</span></div><div><em>02</em><b>원테이크 촬영</b><span>끊김 없이, 몸 전체와 장비가 보이게</span></div><div><em>03</em><b>YouTube 업로드</b><span>공개 · 일부공개 · 비공개 모두 OK</span></div><div><em>04</em><b>링크 제출</b><span>심사자가 렙과 무브먼트를 판정</span></div></div>`],
-    [111, 126, `<span class="sc-k">QUALIFY</span><h2>Earn<br>your spot.</h2><p class="sc-ko">16강으로 가는 길</p><div class="st-nums"><div><b>14</b><span>1·2주차 순위 합산 상위</span></div><div><b>+2</b><span>업셋 최다 와일드카드</span></div></div><p class="sc-b">예선은 무료. 16강부터는 선수 Pro(${won(RULE.pro)}/월)로 출전해요.</p>`],
-    [127, 148, `<span class="sc-k">PRIZE</span><h2>Win it all.</h2><div class="st-pool"><span>현재 상금</span><b>${won(P.pool)}</b></div><p class="sc-b">선수 Pro 구독료의 40% + 팬 부스트 + 스폰서. 남녀 디비전 절반씩<br>우승 45% · 준우승 20% · 3위 9% · 4위 6% · 8강 3% · 16강 1%</p>`],
-    [149, 168, `<span class="sc-k">THE FINAL</span><h2>One day.<br>One box.</h2><p class="sc-ko">${mdw(T.FINAL.sat)} · ${esc(S.season.final.box)}</p><div class="sc-steps three"><div><em>13:00</em><b>준결승</b><span>Event 1</span></div><div><em>16:00</em><b>3·4위전</b><span>Event 2</span></div><div><em>16:40</em><b>결승</b><span>Event 2</span></div></div><p class="sc-b">결승 WOD는 4주차 첫날 공개돼요. 미리 시도해 보고 무대에 올라요.</p>`],
+    [111, 126, `<span class="sc-k">WEEK 3</span><h2>The cut.</h2><p class="sc-ko">살아남은 절반, 남는 건 8명</p><div class="st-nums"><div><b>½</b><span>2주차 생존</span></div><div><b>2</b><span>주최 측 WOD</span></div><div><b>8</b><span>파이널 진출</span></div></div><p class="sc-b">2주차 생존자 전원이 쿼터파이널 수준 WOD 2개를 해요. 두 이벤트 순위 합산 상위 8명이 결승에 가요. 3주차부터는 선수 Pro(${won(RULE.pro)}/월)로 출전해요.</p>`],
+    [127, 148, `<span class="sc-k">PRIZE</span><h2>Win it all.</h2><div class="st-pool"><span>현재 상금</span><b>${won(P.pool)}</b></div><p class="sc-b">선수 Pro 구독료의 40% + 팬 부스트 + 스폰서. 남녀 디비전 절반씩<br>우승 45% · 준우승 20% · 3위 9% · 4위 6% · 5–8위 각 5%</p>`],
+    [149, 168, `<span class="sc-k">THE FINAL</span><h2>One day.<br>Eight athletes.</h2><p class="sc-ko">${mdw(T.FINAL.sat)} · ${esc(S.season.final.box)}</p><div class="sc-steps"><div><em>13:00</em><b>8강</b></div><div><em>15:00</em><b>준결승</b></div><div><em>16:30</em><b>3·4위전</b></div><div><em>17:10</em><b>결승</b></div></div><p class="sc-b">8명이 각자 WOD를 하나씩 미리 내고, 매 경기 <b>언더독이 WOD를 골라요</b>. 단판 승부.</p>`],
     [172, 204, `<span class="sc-k">YOUR TURN</span><h2>Who's next?</h2><p class="sc-ko">지켜볼 건가, 도전할 건가.</p><a class="btn st-btn" href="#/schedule">도전하기</a>`],
   ];
   view.innerHTML = `<div class="story scrub" id="scrub">
@@ -509,10 +533,11 @@ async function about() {
   <section class="about-more">
     <div class="ph"><h2 class="pagehead" style="font-size:clamp(48px,7vw,96px)">FAQ</h2><span class="ph-ko">자주 묻는 질문</span></div>
     <div class="faq">${[
-      ["처음인데 참가해도 되나요?", "네. 예선은 누구나 무료예요. 첫 기록을 내면 바로 순위에 올라가고, 다음 달부터는 그 순위로 도전 상대를 고를 수 있어요."],
+      ["처음인데 참가해도 되나요?", "네. 1·2주차는 누구나 무료예요. 1주차 기록을 내면 순위가 매겨지고, 그 순위가 그대로 2주차 1대1 대진이 돼요."],
+      ["내 WOD는 어떻게 짜나요?", "타임캡 10분 이내, 일반 박스에 있는 장비, 심사할 수 있는 동작이면 돼요. 화요일 23:59까지 내면 수요일 0시에 서로 공개돼요."],
       ["영상은 어떻게 내나요?", "내 YouTube 계정에 올리고 링크만 붙여 넣으면 돼요. 일부공개를 추천해요. 비공개로 올렸다면 심사 계정에 공유해 주세요."],
       ["기록은 누가 확인하나요?", "심사자가 영상을 보고 렙 수와 무브먼트 기준을 판정해요. 오늘의 코드가 보이지 않거나 중간에 끊긴 영상은 인정되지 않아요."],
-      ["업셋은 정확히 뭔가요?", "통산 순위에서 나보다 위인 선수를 미리 지목하고, 그 주 기록으로 이기는 거예요. 업셋이 가장 많은 2명은 와일드카드로 16강에 가요."],
+      ["업셋은 정확히 뭔가요?", "1대1 대결에서 예선 순위가 낮은 선수가 이기는 거예요. 2주차에는 각자 WOD를 내고, 결승에서는 언더독이 WOD를 고르니까 업셋이 충분히 나올 수 있어요."],
       ["상금은 어떻게 정해지나요?", "선수 Pro 구독료의 40%, 팬 부스트, 스폰서 금액이 모여요. 홈 화면 상단에서 실시간으로 바뀌는 금액을 볼 수 있어요."],
       ["결승은 어디서 하나요?", "매달 개최 박스를 모집해요. 12월 결승은 ${esc(S.season.final.box)}에서 ${mdw(T.FINAL.sat)}에 열려요."],
     ].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>
@@ -565,23 +590,23 @@ async function wod() {
   const T = sched(S.seasonId), now = NOW();
   const res12 = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12);   // 결과 발표: 마감 다음 날 12:00
   const INFO = {
-    W1: { fmt: "온라인 예선 · 전체 순위", who: "누구나 · 무료", rec: "YouTube 링크 + 기록 입력", next: "1·2주차 순위 합산으로 16강 결정" },
-    W2: { fmt: "온라인 예선 · 전체 순위", who: "누구나 · 무료", rec: "YouTube 링크 + 기록 입력", next: "합산 상위 14명 + 업셋 상위 2명 → 16강" },
-    R16: { fmt: "1대1 영상 대결", who: "16명 · 선수 Pro", rec: "YouTube 링크 · 심사자 판정", next: "승자 8명 → 8강" },
-    QF: { fmt: "1대1 영상 대결", who: "8명 · 선수 Pro", rec: "YouTube 링크 · 심사자 판정", next: "승자 4명 → THE FINAL" },
-    FINAL: { fmt: "오프라인 1대1 · 박스", who: "4명", rec: "현장 심판 · 라이브 중계", next: "우승 · 준우승 · 3위 · 4위" },
+    W1: { fmt: "온라인 예선 · 주최 측 WOD (오픈 수준)", who: "누구나 · 무료", rec: "YouTube 링크 + 기록 입력", next: "전체 순위 → 2주차 1대1 대진" },
+    W2: { fmt: "1대1 · 붙은 순위끼리 (50 vs 49 … 2 vs 1)", who: "1주차 참가자 전원", rec: "각자 WOD 1개 (10분 캡) · 둘 다 수행", next: "승자 절반 생존 · 1승 1패면 타이브레이커" },
+    W3: { fmt: "검증 라운드 · 주최 측 WOD 2개 (쿼터파이널 수준)", who: "2주차 생존자 · 선수 Pro", rec: "두 이벤트 순위 합산", next: "상위 8명 → THE FINAL" },
+    FINAL: { fmt: "오프라인 1대1 · 단판 승부", who: "8명", rec: "언더독이 WOD 선택 · 현장 심판", next: "우승 · 준우승 · 3위 · 4위 · 5–8위" },
   };
   const row = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`;
   const dl = (k) => { const t = T[k], I = INFO[k], ww = s.wods[k] || {};
-    const score = ww.scoring === "time" ? "시간 (빠를수록 좋음)" : "렙 수 (많을수록 좋음)";
+    const score = ww.scoring === "h2h" ? "WOD별 승패 (2승이면 승리)" : ww.scoring === "time" ? "시간 (빠를수록 좋음)" : "렙 수 (많을수록 좋음)";
     return `<dl class="wk-dl">${k === "FINAL"
-      ? row("WOD 공개", `${mdw(t.open)} ${hm(t.open)}`) + row("날짜", mdw(t.sat)) + row("준결승", "13:00 · Event 1") + row("3·4위전", "16:00 · Event 2") + row("결승", "16:40 · Event 2") + row("장소", esc(s.final.box)) + row("방식", I.fmt) + row("출전", I.who) + row("판정", I.rec) + row("시상", I.next)
+      ? row("WOD 제출", `${mdw(t.open)}까지 · 8명 각자 1개`) + row("날짜", mdw(t.sat)) + row("8강", "13:00") + row("준결승", "15:00") + row("3·4위전", "16:30") + row("결승", "17:10") + row("장소", esc(s.final.box)) + row("방식", I.fmt) + row("출전", I.who) + row("판정", I.rec) + row("시상", I.next)
       : row("기간", `${mdw(t.open)} – ${mdw(t.close)}`) + row("WOD 공개", `${mdw(t.open)} ${hm(t.open)}`) + row("기록 마감", `${mdw(t.close)} ${hm(t.close)}`) + row("결과 발표", `${mdw(res12(t.close))} 12:00`) + row("방식", I.fmt) + row("출전", I.who) + row("기록", `${score} · 타임캡 ${ww.cap}분`) + row("제출", I.rec) + row("다음 단계", I.next)}</dl>`; };
   const stateOf = (k) => { const t = T[k], end = t.close || t.sun; return now < t.open ? "soon" : now <= end ? "live" : "done"; };
   const panel = (k) => {
     const t = T[k], st = stateOf(k), ww = s.wods[k] || {};
+    if (st === "soon" && k === "W2" && DEMO_ON) return `<div class="wk-cd"><span>대진 공개까지</span><b data-cd="${+t.open}">${cdText(t.open)}</b><span>${mdw(t.open)} ${hm(t.open)}</span></div>${h2hPreview()}`;
     if (st === "soon") return `<div class="wk-cd"><span>WOD 공개까지</span><b data-cd="${+t.open}">${cdText(t.open)}</b><span>${mdw(t.open)} ${hm(t.open)}</span></div><div class="wk-lock">WOD는 공개 시각에 이곳에 열려요</div>`;
-    if (st === "live") return `<div class="wk-cd live"><span>${k === "FINAL" ? "THE FINAL까지" : "기록 마감까지"}</span><b data-cd="${+(t.close || t.day)}">${cdText(t.close || t.day)}</b></div><pre class="wodtxt big">${esc(ww.desc || "")}</pre>${k === cur && k !== "FINAL" ? `<button class="btn red wk-go" data-goto="submit">기록 · 영상 제출하기</button>` : ""}`;
+    if (st === "live") return `<div class="wk-cd live"><span>${k === "FINAL" ? "THE FINAL까지" : "기록 마감까지"}</span><b data-cd="${+(t.close || t.day)}">${cdText(t.close || t.day)}</b></div><pre class="wodtxt big">${esc(ww.desc || "")}</pre>${k === cur && k !== "FINAL" ? `<button class="btn onimg wk-go" data-goto="submit">기록 · 영상 제출하기</button>` : ""}`;
     return `<div class="wk-cd done"><span>종료</span><b>결과 발표 완료</b></div><pre class="wodtxt big">${esc(ww.desc || "")}</pre>`;
   };
   const ne = nextEvent(S.seasonId);
@@ -631,7 +656,7 @@ async function wod() {
   } else if (status === "reg") {
     act.innerHTML = entry
       ? `<h3>신청 완료</h3><p class="muted">주차가 열리면 바로 기록을 제출할 수 있어요.</p><button class="btn ghost sm" id="cancel">신청 취소</button>`
-      : `<h3>참가 신청</h3><p class="muted">예선은 무료예요. 16강부터는 선수 Pro 구독(${won(RULE.pro)}/월)이 필요해요.</p><button class="btn red block" id="enter">${esc(st.name)} 신청하기</button>`;
+      : `<h3>참가 신청</h3><p class="muted">1·2주차는 무료예요. 3주차부터는 선수 Pro 구독(${won(RULE.pro)}/월)이 필요해요.</p><button class="btn red block" id="enter">${esc(st.name)} 신청하기</button>`;
     const en = $("#enter"); if (en) en.onclick = () => guard(async () => { await setDoc(doc(db, "entries", stKey + "_" + S.user.uid), { uid: S.user.uid, stage: stKey, gender: S.me.gender, rating: S.me.rating, name: S.me.name, at: serverTimestamp() }); toast("신청 완료!"); route(); });
     const cn = $("#cancel"); if (cn) cn.onclick = () => guard(async () => { await deleteDoc(doc(db, "entries", stKey + "_" + S.user.uid)); toast("신청을 취소했어요"); route(); });
   } else if (status === "live") {
@@ -640,6 +665,7 @@ async function wod() {
     act.innerHTML = `<h3>마감</h3><p class="muted">결과가 아래에 공개돼요.</p>`;
   }
   wireSubmit(w, stKey, sub, ch, status, entry);
+  const hd = $("#h2hDemo"); if (hd) hd.onclick = () => modal(h2hForm(true) + `<button class="btn ghost block" style="margin-top:10px" onclick="closeModal()">닫기</button>`);
   document.querySelectorAll("[data-goto]").forEach((b) => (b.onclick = () => document.getElementById(b.dataset.goto)?.scrollIntoView({ behavior: "smooth", block: "start" })));
   S.mySub = sub && S.me ? { ...sub, name: S.me.name, box: S.me.box || "", rating: S.me.rating } : null;
   // pod
@@ -679,7 +705,7 @@ function submitPanel(w, sub, status, ch, guest = false) {
   const pv = sub?.privacy || "unlisted";
   return `<h3>${sub ? "제출 현황" : "기록 · 영상 제출"} ${sub ? `<span class="pill green">제출됨</span>` : ""}</h3>
   ${sub ? subTracker(sub, w) + `<p class="dim" style="font-size:13px;margin:0 0 6px">마감 전까지 아래에서 수정할 수 있어요. 수정하면 다시 심사해요.</p>` : ""}
-  ${isQual && !guest && (ch || !sub) ? `<div class="note" style="margin-bottom:14px">${ch ? `도전 선언: <b>${esc(ch.toName)}</b> — 이 선수보다 기록이 좋으면 업셋!` : `도전은 <b>기록 제출 전에</b> 선언해야 해요. 주 1회 무료.`} ${!ch && !sub ? `<button type="button" class="btn sm red" id="chBtn" style="margin-left:6px">도전 상대 고르기</button>` : ""}</div>` : ""}
+  ${isQual && !guest && !sub ? `<div class="note" style="margin-bottom:14px">이번 주 순위가 그대로 <b>2주차 1대1 대진</b>이 돼요. 바로 옆 순위 선수와 맞붙어요.</div>` : ""}
   <form id="sf" class="sf">
     <fieldset ${guest || lock ? "disabled" : ""}>
     <label class="sf-l">기록</label>
@@ -818,10 +844,10 @@ async function bracket(arg) {
   const col = (k, n, label) => `<div class="col"><h4>${label}</h4>${(b[k] || Array.from({ length: n }, () => [null, null, null])).map(mt).join("")}</div>`;
   view.innerHTML = `
   <div class="row wrap"><div class="ph"><h1 class="pagehead">Bracket</h1><span class="ph-ko">본선 대진</span></div><span class="sp"></span><div class="seg"><button class="${g === "M" ? "on" : ""}" onclick="location.hash='#/bracket/M'">남자</button><button class="${g === "F" ? "on" : ""}" onclick="location.hash='#/bracket/F'">여자</button></div></div>
-  ${S.season._bracketFrom ? `<p class="bk-from"><b>${esc(S.season._bracketFrom)} 결과</b> · 챔피언 남자 ${esc(DEMO.champions().M)} · 여자 ${esc(DEMO.champions().F)}<span class="dim"> · ${esc(S.season.title)} 16강 대진은 ${mdw(sched(S.seasonId).R16.open)} 공개</span></p>` : ""}
-  <div class="card bkwrap"><div class="bk">${col("R16", 8, "16강")}${col("QF", 4, "8강")}${col("SF", 2, "준결승")}<div class="col"><h4>결승 · 3·4위전</h4>${(b.F || [[null, null, null]]).map(mt).join("")}${(b.P3 || [[null, null, null]]).map(mt).join("")}</div></div></div>
+  ${S.season._bracketFrom ? `<p class="bk-from"><b>${esc(S.season._bracketFrom)} THE FINAL 결과</b> · 챔피언 남자 ${esc(DEMO.champions().M)} · 여자 ${esc(DEMO.champions().F)}<span class="dim"> · ${esc(S.season.title)} 2주차 1대1 대진은 ${mdw(sched(S.seasonId).W2.open)} 공개</span></p>` : ""}
+  <div class="card bkwrap"><div class="bk">${col("QF", 4, "8강 · 13:00")}${col("SF", 2, "준결승 · 15:00")}<div class="col"><h4>결승 17:10 · 3·4위전 16:30</h4>${(b.F || [[null, null, null]]).map(mt).join("")}${(b.P3 || [[null, null, null]]).map(mt).join("")}</div></div></div>
   <div class="grid" style="margin-top:8px">
-    <div class="card"><h3>THE FINAL</h3><p style="font-size:24px;font-weight:500;margin:0">${esc(S.season.final.box)}</p><p class="muted" style="font-weight:500">${mdw(sched(S.seasonId).FINAL.sat)} · 준결승 13:00 · 3·4위전 16:00 · 결승 16:40</p><p class="muted">${esc(S.season.final.addr || "")}</p>${S.season.final.stream ? `<a class="btn red" href="${esc(S.season.final.stream)}" target="_blank" rel="noopener">무료 라이브</a>` : ""}</div>
+    <div class="card"><h3>THE FINAL</h3><p style="font-size:24px;font-weight:500;margin:0">${esc(S.season.final.box)}</p><p class="muted" style="font-weight:500">${mdw(sched(S.seasonId).FINAL.sat)} · 8강 13:00 · 준결승 15:00 · 3·4위전 16:30 · 결승 17:10</p><p class="muted">${esc(S.season.final.addr || "")}</p>${S.season.final.stream ? `<a class="btn red" href="${esc(S.season.final.stream)}" target="_blank" rel="noopener">무료 라이브</a>` : ""}</div>
   </div>`;
 }
 
@@ -864,7 +890,7 @@ async function mePage(arg) {
 
   <div class="sec"><h2>선수 Pro</h2></div>
   <div class="grid g2">
-    <div class="card"><h3>선수 Pro <span class="pill ${m.pro ? "green" : ""}">${m.pro ? "구독 중" : "미구독"}</span></h3><div class="big num" style="font-size:32px">${won(RULE.pro)}<small class="muted" style="font-size:14px">/월</small></div><p class="muted" style="font-size:14px;line-height:1.6">예선은 무료. 16강부터 본선에 나가려면 Pro가 필요해요. 구독료의 40%는 상금이 돼요.</p><button class="btn ${m.pro ? "ghost" : "red"} block" data-sub="pro">${m.pro ? "구독 해지" : "Pro 시작하기"}</button></div>
+    <div class="card"><h3>선수 Pro <span class="pill ${m.pro ? "green" : ""}">${m.pro ? "구독 중" : "미구독"}</span></h3><div class="big num" style="font-size:32px">${won(RULE.pro)}<small class="muted" style="font-size:14px">/월</small></div><p class="muted" style="font-size:14px;line-height:1.6">1·2주차는 무료. 3주차 검증 라운드부터 Pro가 필요해요. 구독료의 40%는 상금이 돼요.</p><button class="btn ${m.pro ? "ghost" : "red"} block" data-sub="pro">${m.pro ? "구독 해지" : "Pro 시작하기"}</button></div>
   </div>
 
   <div class="sec"><h2>프로필 수정</h2></div>

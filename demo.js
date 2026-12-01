@@ -50,25 +50,24 @@ function playWeek(people, kind) {
   return rows;
 }
 
-// ---- November: two qualifier weeks → 16 per division → complete playoffs
-const ORDER = [[0, 15], [7, 8], [3, 12], [4, 11], [1, 14], [6, 9], [2, 13], [5, 10]];
-const bracket = {}, names = {}, seeds = {}, champs = {};
+// ---- November in the new format: W1 qualifier → W2 1v1 (adjacent ranks) → W3 cut (top 8) → final 8
+const bracket = {}, names = {}, seeds = {}, champs = {}, novW2 = {};
+const fight = (a, b) => (a._ab + R() * 0.45 > b._ab + R() * 0.45 ? a : b);   // own-WOD duels: more upsets
 for (const [g, people] of [["M", MEN], ["F", WOMEN]]) {
-  const w1 = playWeek(people, "AMRAP"), w2 = playWeek(people, "TIME");
-  const qp = new Map(); [...w1, ...w2].forEach((r) => qp.set(r.p.id, (qp.get(r.p.id) || 0) + r.qp));
-  const st = people.map((p) => ({ p, qp: qp.get(p.id) })).sort((a, b) => b.qp - a.qp);
-  const top = st.slice(0, 14), set = new Set(top.map((x) => x.p.id));
-  const wc = st.filter((x, i) => !set.has(x.p.id) && i < st.length * 0.3).sort((a, b) => b.p._upScore - a.p._upScore).slice(0, 2);
-  const field = [...top, ...wc].map((x) => x.p);
-  seeds[g] = {}; field.forEach((p, i) => { seeds[g][p.id] = i + 1; names[p.id] = p.name; });
-  const play = (a, b) => (a._ab + R() * 0.35 > b._ab + R() * 0.35 ? a : b);
-  const byId = (id) => field.find((p) => p.id === id);
-  const r16 = ORDER.map(([a, b]) => { const A = field[a], B = field[b]; return [A.id, B.id, play(A, B).id]; });
-  const round = (prev) => { const out = []; for (let i = 0; i < prev.length; i += 2) { const A = byId(prev[i][2]), B = byId(prev[i + 1][2]); out.push([A.id, B.id, play(A, B).id]); } return out; };
-  const qf = round(r16), sf = round(qf), fin = round(sf);
+  const w1 = playWeek(people, "AMRAP").map((r) => r.p);                       // ranked
+  const pairs = []; const n = w1.length; let i = n % 2 ? 1 : 0; if (n % 2) pairs.push([w1[0], null]);
+  for (; i < n; i += 2) pairs.push([w1[i], w1[i + 1]]);
+  const alive = pairs.map(([a, b2]) => { if (!b2) return a; const w = fight(a, b2); const l = w === a ? b2 : a; w._w += 1; l._l += 1; if (w1.indexOf(w) > w1.indexOf(l)) { w._up += 1; } return w; });
+  novW2[g] = pairs.length;
+  const cut = alive.map((p) => ({ p, s: p._ab * 0.85 + R() * 0.25 })).sort((x, y) => y.s - x.s).slice(0, 8).map((x) => x.p);
+  seeds[g] = {}; cut.forEach((p, k) => { seeds[g][p.id] = k + 1; names[p.id] = p.name; });
+  const byId = (id) => cut.find((p) => p.id === id);
+  const qf = [[0, 7], [3, 4], [1, 6], [2, 5]].map(([x, y]) => { const A = cut[x], B = cut[y]; return [A.id, B.id, fight(A, B).id]; });
+  const round = (prev) => { const out = []; for (let k = 0; k < prev.length; k += 2) { const A = byId(prev[k][2]), B = byId(prev[k + 1][2]); out.push([A.id, B.id, fight(A, B).id]); } return out; };
+  const sf = round(qf), fin = round(sf);
   const losers = sf.map((m) => (m[2] === m[0] ? m[1] : m[0]));
-  const p3 = [[losers[0], losers[1], play(byId(losers[0]), byId(losers[1])).id]];
-  bracket[g] = { R16: r16, QF: qf, SF: sf, F: fin, P3: p3 };
+  const p3 = [[losers[0], losers[1], fight(byId(losers[0]), byId(losers[1])).id]];
+  bracket[g] = { QF: qf, SF: sf, F: fin, P3: p3 };
   champs[g] = byId(fin[0][2]);
 }
 
@@ -93,20 +92,20 @@ const ago = (min) => ({ seconds: Math.floor((T - min * 60000) / 1000) });
 const lv = (g, i) => U(LIVE[g].rows[i].uid);
 const other = (m) => (m[2] === m[0] ? m[1] : m[0]);
 const finLoser = (g) => U(other(bracket[g].F[0]));
-const r16up = (g) => bracket[g].R16.find((m) => seeds[g][m[2]] > seeds[g][other(m)] + 3);
+const r16up = (g) => bracket[g].QF.find((m) => seeds[g][m[2]] > seeds[g][other(m)] + 2);
 const upM = r16up("M"), upF = r16up("F");
 const FEED = [
   [lv("M", 0), `1주차 첫날 바로 찍었어요. ${LIVE.M.rows[0].score} — 로우에서 칼로리 욕심낸 게 끝까지 먹혔네요.`, 14],
   [lv("F", 2), "토투바 10개 끊지 않고 가는 게 관건이었어요. 3라운드부터 손바닥 불남 🔥", 37],
   [{ id: "fan1", name: "성수동 러너" }, "실시간 순위 보는 재미가 있네요. 우리 박스 코치님 지금 남자 상위권!", 58],
-  [U(champs.M.id), "11월 챔피언으로 12월도 갑니다. 이번엔 와일드카드 업셋 조심해야겠어요 😅", 92],
+  [U(champs.M.id), "11월 챔피언으로 12월도 갑니다. 2주차에 누가 어떤 WOD를 들고 올지 벌써 긴장되네요 😅", 92],
   [lv("M", 7), "AI 심판 렙 카운트 생각보다 정확하네요. 덤벨 스내치 머리 위에서 멈춤 안 한 거 하나 안 쳐줌… 인정합니다", 125],
   [{ id: "fan2", name: "아이언팩토리 코치" }, "오늘 저녁 7시에 박스에서 1주차 단체 촬영해요. 회원분들 삼각대 챙겨 오세요!", 160],
   [U(champs.F.id), "여자부 디펜딩 챔피언 자리 지키러 왔습니다. 12월 결승 블랙라인에서 다시 만나요!", 210],
-  [upM ? U(upM[2]) : lv("M", 11), upM ? `11월 16강에서 ${seeds.M[upM[2]]}번 시드로 ${seeds.M[other(upM)]}번 시드 잡았던 게 아직도 생생합니다. 이번 달도 업셋 노려요` : "이번 달은 꼭 16강 간다", 280],
-  [{ id: "fan3", name: "크로스핏 입문 3개월" }, "예선 처음 나가봐요. 12분 AMRAP인데 7라운드면 몇 위쯤 될까요?", 340],
-  [finLoser("M"), "11월 결승에서 아쉽게 졌는데, 영상 다시 보니 스내치 터치앤고에서 갈렸네요. 12월엔 결승에서 갚아 줍니다", 520],
-  [upF ? U(upF[2]) : lv("F", 9), upF ? `11월 16강에서 ${seeds.F[upF[2]]}번 시드로 올라가서 ${seeds.F[other(upF)]}번 시드를 잡았어요. 이번 달은 정규 진출권 노립니다` : "이번 달은 정규 진출권 노립니다", 760],
+  [upM ? U(upM[2]) : lv("M", 11), upM ? `11월 결승 8강에서 ${seeds.M[upM[2]]}번 시드로 ${seeds.M[other(upM)]}번 시드를 잡았어요. 제가 고른 WOD가 딱 먹혔죠. 이번 달도 업셋 노립니다` : "이번 달은 꼭 16강 간다", 280],
+  [{ id: "fan3", name: "크로스핏 입문 3개월" }, "예선 처음 나가봐요. 2주차엔 바로 옆 순위랑 1대1이라던데, 내 WOD는 뭘로 내야 할까요?", 340],
+  [finLoser("M"), "11월 결승에서 상대가 고른 WOD에 당했어요. 12월 2주차용 제 WOD는 이미 짜 놨습니다", 520],
+  [upF ? U(upF[2]) : lv("F", 9), upF ? `11월 파이널 8강에서 ${seeds.F[upF[2]]}번 시드로 ${seeds.F[other(upF)]}번 시드를 잡았어요. 언더독이 WOD를 고르니까 해볼 만하더라고요` : "이번 달은 정규 진출권 노립니다", 760],
   [{ id: "fan4", name: "부산 오션블록" }, "12월 결승 26일 토요일 맞죠? 부산에서도 단체로 올라갑니다", 980],
 ].map(([u, text, min], i) => ({ id: "dfeed" + i, uid: u.id, name: u.name, text, at: ago(min) }));
 const PRED = ["윤채원", "성수동 러너", champs.M.name, "아이언팩토리 코치", lv("F", 4).name, "한로운", "부산 오션블록", lv("M", 15).name, "김태호", "오세아", lv("F", 20).name, "크로스핏 입문 3개월"]
@@ -116,7 +115,7 @@ export const DEMO = {
   season(base) {
     return {
       ...base, id: DEMO_SEASON, title: "2026년 12월 시리즈", current: "W1",
-      status: { W1: "live", W2: "wait", R16: "wait", QF: "wait", FINAL: "wait" },
+      status: { W1: "live", W2: "wait", W3: "wait", FINAL: "wait" },
       bracket, bracketNames: names, bracketSeeds: seeds, _bracketFrom: "2026년 11월 시리즈",   // last month's, complete
       final: { ...base.final, box: "블랙라인 박스 · 서울 성수", sponsors: 1500000 },
       _demo: true,
