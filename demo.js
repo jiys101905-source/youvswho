@@ -104,7 +104,7 @@ const FEED = [
   [{ id: "fan2", name: "아이언팩토리 코치" }, "오늘 저녁 7시에 박스에서 1주차 단체 촬영해요. 회원분들 삼각대 챙겨 오세요!", 160],
   [U(champs.F.id), "여자부 디펜딩 챔피언 자리 지키러 왔습니다. 12월 결승 블랙라인에서 다시 만나요!", 210],
   [upM ? U(upM[2]) : lv("M", 11), upM ? `11월 16강에서 ${seeds.M[upM[2]]}번 시드로 ${seeds.M[other(upM)]}번 시드 잡았던 게 아직도 생생합니다. 이번 달도 업셋 노려요` : "이번 달은 꼭 16강 간다", 280],
-  [{ id: "fan3", name: "크로스핏 입문 3개월" }, "예선 처음 나가봐요. 12분 AMRAP인데 5라운드만 해도 포드에서 이길 수 있을까요?", 340],
+  [{ id: "fan3", name: "크로스핏 입문 3개월" }, "예선 처음 나가봐요. 12분 AMRAP인데 7라운드면 몇 위쯤 될까요?", 340],
   [finLoser("M"), "11월 결승에서 아쉽게 졌는데, 영상 다시 보니 스내치 터치앤고에서 갈렸네요. 12월엔 결승에서 갚아 줍니다", 520],
   [upF ? U(upF[2]) : lv("F", 9), upF ? `11월 16강에서 ${seeds.F[upF[2]]}번 시드로 올라가서 ${seeds.F[other(upF)]}번 시드를 잡았어요. 이번 달은 정규 진출권 노립니다` : "이번 달은 정규 진출권 노립니다", 760],
   [{ id: "fan4", name: "부산 오션블록" }, "12월 결승 26일 토요일 맞죠? 부산에서도 단체로 올라갑니다", 980],
@@ -122,7 +122,7 @@ export const DEMO = {
       _demo: true,
     };
   },
-  counts: { users: MEN.length + WOMEN.length, pro: ALL.filter((u) => u.pro).length, viewer: 176, boxes: 7, boost: 238000 },
+  counts: { users: MEN.length + WOMEN.length, pro: ALL.filter((u) => u.pro).length, viewer: 0, boxes: 0, boost: 447696 },   // pool = Pro 40% + fan boost + sponsors
   users: (g) => ALL.filter((u) => u.gender === g),
   user: (id) => U(id) || null,
   live: (g) => LIVE[g],
