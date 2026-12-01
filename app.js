@@ -3,8 +3,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, onSnapshot, serverTimestamp, writeBatch, getCountFromServer, increment, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { DEMO, DEMO_SEASON } from "./demo.js?v=202612012038";
-import { AIJudge } from "./aijudge.js?v=202612012038";
+import { DEMO, DEMO_SEASON } from "./demo.js?v=202612012053";
+import { AIJudge } from "./aijudge.js?v=202612012053";
 
 // Presentation demo: fictional December season on the real clock (1주차 live) + last month's results. ?demo=0 turns it off (remembered), ?demo=1 back on.
 const _dq = new URLSearchParams(location.search).get("demo");
@@ -266,8 +266,91 @@ async function route() {
   view.innerHTML = `<div class="empty">불러오는 중…</div>`;
   await guard(() => (routes[r] || home)(arg));
   window.scrollTo(0, 0);
+  fx();
+}
+/* reveal-on-scroll + count-up, applied after every render */
+function fx() {
+  const els = view.querySelectorAll(".sec, .stage, .card, .wk, .post, .vsx, .subm-steps li");
+  if (!("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("rv-in"); io.unobserve(e.target); countUp(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+  els.forEach((el, i) => { if (el.getBoundingClientRect().top < innerHeight) { countUp(el); return; } el.classList.add("rv"); el.style.transitionDelay = (i % 4) * 60 + "ms"; io.observe(el); });
+  view.querySelectorAll("[data-count]").forEach((n) => n.getBoundingClientRect().top < innerHeight && countUp(n.parentElement));
+}
+function countUp(root) {
+  root.querySelectorAll("[data-count]").forEach((n) => {
+    if (n._c) return; n._c = 1;
+    const to = +n.dataset.count, fmt = n.dataset.fmt, t0 = performance.now(), D = 1100;
+    const f = (t) => { const k = Math.min(1, (t - t0) / D), v = to * (1 - Math.pow(1 - k, 3)); n.textContent = fmt === "won" ? won(v) : Math.round(v).toLocaleString("ko-KR"); if (k < 1) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  });
 }
 window.addEventListener("hashchange", route);
+
+/* ---------------- upset watch (home) ---------------- */
+function upsetPairs() {
+  const out = [];
+  for (const g of ["M", "F"]) {
+    const rows = liveRows(g).rows;
+    for (let i = 0; i < rows.length && out.length < 12; i++) {
+      const a = rows[i];   // a is ahead on the board; find someone behind with a much higher rating
+      const b = rows.slice(i + 1).filter((x) => x.rating - a.rating >= 90).sort((x, y) => y.rating - x.rating)[0];
+      if (b) out.push({ g, dog: a, top: b, gap: b.rating - a.rating, ra: i + 1, rb: rows.indexOf(b) + 1 });
+    }
+  }
+  return out.sort((x, y) => x.ra - y.ra || y.gap - x.gap).filter((p, i, a) => a.findIndex((q) => q.top.uid === p.top.uid) === i).slice(0, 6);
+}
+function upsetWatch() {
+  const box = $("#vsx"), P = upsetPairs(); if (!P.length) { box.remove(); return; }
+  const wire = ["M", "F"].flatMap((g) => liveRows(g).rows.slice(0, 18).map((r) => ({ ...r, g }))).sort(() => 0.5 - Math.random());
+  box.innerHTML = `<div class="vsx-top"><span class="vsx-live"><i></i>UPSET WATCH</span><span class="vsx-sub">${esc(STAGES[0].name)} · 레이팅은 낮은데 기록은 앞선 선수</span></div>
+    <div class="vsx-stage" id="vsxStage"></div>
+    <div class="vsx-dots" id="vsxDots">${P.map((_, i) => `<button aria-label="${i + 1}번 대결"></button>`).join("")}</div>
+    <div class="wire"><div class="wire-in">${[0, 1].map(() => wire.map((r) => `<span><b>●</b> ${esc(r.name)} <em>${esc(r.score)}</em> ${esc(r.box)}</span>`).join("")).join("")}</div></div>`;
+  let i = 0, tm;
+  const side = (r, cls, rank, label) => `<a class="vsx-side ${cls}" href="#/u/${r.uid}"><span class="vsx-lab">${label}</span><b class="vsx-name">${esc(r.name)}</b><span class="vsx-box">${esc(r.box)}</span>
+      <div class="vsx-meta"><div><small>레이팅</small><b data-count="${r.rating}">${r.rating}</b></div><div><small>1주차 기록</small><b>${esc(r.score)}</b></div><div><small>순위</small><b>${rank}위</b></div></div></a>`;
+  const show = (k) => {
+    i = (k + P.length) % P.length; const p = P[i], st = $("#vsxStage"); if (!st) return clearInterval(tm);
+    st.classList.remove("go"); void st.offsetWidth;
+    st.innerHTML = `${side(p.dog, "udog", p.ra, `UNDERDOG · ${G[p.g]}`)}<div class="vsx-mid"><span class="vsx-vs">VS</span><span class="vsx-gap">레이팅 차 <b>+${p.gap}</b></span></div>${side(p.top, "tdog", p.rb, "TOP DOG")}`;
+    st.classList.add("go"); countUp(st);
+    document.querySelectorAll("#vsxDots button").forEach((b, j) => b.classList.toggle("on", j === i));
+  };
+  document.querySelectorAll("#vsxDots button").forEach((b, j) => (b.onclick = () => { show(j); clearInterval(tm); tm = setInterval(() => show(i + 1), 5200); }));
+  show(0); tm = setInterval(() => show(i + 1), 5200);
+}
+
+/* ---------------- challenge card (도전장) — 1080×1350 PNG for Instagram ---------------- */
+async function challengeCard(top) {
+  const me = S.me ? { name: S.me.name, rating: Math.round(S.me.rating || 1500), box: S.me.box || "" } : { name: "나", rating: null, box: "" };
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+  try { await Promise.all(["400 200px Anton", "900 90px 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", "700 40px 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", "500 30px 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif"].map((f) => document.fonts.load(f, "가A"))); } catch (e) { }
+  const img = await new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = "assets/kf3/n_watch.jpg"; });
+  x.fillStyle = "#111"; x.fillRect(0, 0, W, H);
+  if (img) { const r = Math.max(W / img.width, 860 / img.height), w = img.width * r, h = img.height * r; x.save(); x.filter = "grayscale(1) contrast(1.15) brightness(.55)"; x.drawImage(img, (W - w) / 2, 0, w, h); x.restore();
+    const gr = x.createLinearGradient(0, 380, 0, 860); gr.addColorStop(0, "rgba(17,17,17,0)"); gr.addColorStop(1, "#111"); x.fillStyle = gr; x.fillRect(0, 0, W, 860); }
+  const T = (t, f, X, Y, col = "#fff", al = "left") => { x.font = f; x.fillStyle = col; x.textAlign = al; x.fillText(t, X, Y); };
+  T("YOU vs WHO", "400 44px Anton", 72, 110);
+  T(STAGES[stageIdx(S.season.current)].name + " · " + S.season.title, "500 28px 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", W - 72, 104, "#cacacb", "right");
+  T("CHALLENGE", "400 190px Anton", 64, 560); T("ACCEPTED?", "400 190px Anton", 64, 740, "rgba(255,255,255,.18)");
+  // two sides
+  const fit = (t, max, size) => { let s2 = size; do { x.font = `900 ${s2}px 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif`; s2 -= 4; } while (x.measureText(t).width > max && s2 > 40); return s2 + 4; };
+  x.fillStyle = "#fff"; x.fillRect(72, 830, 440, 330); x.fillStyle = "#1a1a1a"; x.fillRect(568, 830, 440, 330);
+  T("UNDERDOG", "400 30px Anton", 104, 884, "#111"); T(me.name, `900 ${fit(me.name, 380, 84)}px 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif`, 104, 990, "#111");
+  T(me.rating ? String(me.rating) : "???", "400 76px Anton", 104, 1110, "#111"); T("RATING", "400 24px Anton", 104 + (me.rating ? 170 : 120), 1108, "#707072");
+  T("TOP DOG", "400 30px Anton", 600, 884, "#cacacb"); T(top.name, `900 ${fit(top.name, 380, 84)}px 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif`, 600, 990);
+  T(String(Math.round(top.rating)), "400 76px Anton", 600, 1110); T("RATING", "400 24px Anton", 770, 1108, "#9e9ea0");
+  x.beginPath(); x.arc(540, 995, 62, 0, 7); x.fillStyle = "#111"; x.fill(); x.lineWidth = 6; x.strokeStyle = "#fff"; x.stroke(); T("VS", "400 54px Anton", 540, 1015, "#fff", "center");
+  const gap = me.rating ? Math.round(top.rating) - me.rating : null;
+  T(gap != null ? (gap > 0 ? `레이팅 차 +${gap} — 이기면 업셋.` : "정면 승부.") : "다음은 누구?", "700 38px 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", 72, 1240);
+  T("jiys101905-source.github.io/youvswho", "500 24px 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif", 72, 1292, "#9e9ea0");
+  T("UNDERDOGS CHALLENGE TOP DOGS", "400 26px Anton", W - 72, 1292, "#9e9ea0", "right");
+  const blob = await new Promise((ok) => c.toBlob(ok, "image/png")), url = URL.createObjectURL(blob), file = new File([blob], "youvswho_challenge.png", { type: "image/png" });
+  modal(`<h3>도전장</h3><img src="${url}" alt="도전장 이미지" style="width:100%;display:block;margin:8px 0 16px">
+    <div class="row wrap"><a class="btn red" href="${url}" download="youvswho_challenge.png">이미지 저장</a>${navigator.canShare?.({ files: [file] }) ? `<button class="btn ghost" id="shareCard">공유</button>` : ""}<button class="btn ghost" onclick="closeModal()">닫기</button></div>
+    <p class="dim" style="font-size:12px;margin:12px 0 0">인스타그램 피드 비율(4:5)이에요.</p>`);
+  const sb = $("#shareCard"); if (sb) sb.onclick = () => navigator.share({ files: [file], title: "YOU vs WHO 도전장" }).catch(() => { });
+}
 
 /* ---------------- live leaderboard (current qualifier week) ---------------- */
 function liveRows(g) {
@@ -325,6 +408,8 @@ async function home() {
   ${DEMO_ON && S.season.current === "W1" ? `<div class="sec"><h2>실시간 순위 <small class="sec-sub">${esc(STAGES[0].name)}</small></h2><a class="link" href="#/rank">전체 순위</a></div>
   <div class="grid g2">${["M", "F"].map((g) => { const L = liveRows(g); return `<div class="card"><h3>${G[g]} TOP 5 <span class="pill">제출 ${L.rows.length} / ${L.entered}명</span></h3>${liveTable(L.rows, 5, true)}</div>`; }).join("")}</div>` : ""}
 
+  ${DEMO_ON && S.season.current === "W1" ? `<section class="vsx" id="vsx" aria-live="polite"></section>` : ""}
+
   <div class="sec"><h2>다음은 누구?</h2></div>
   <div class="card cta">
     ${S.me ? myStatusCard() : `<div class="vs"><span>You</span><span class="dim">vs</span><span>Who</span></div>
@@ -338,6 +423,7 @@ async function home() {
     <div><b>YOU vs WHO</b><a href="#/about">About</a></div>
   </footer>`;
   const cj = $("#ctaJoin"); if (cj) cj.onclick = () => authModal("join");
+  if ($("#vsx")) upsetWatch();
   // slider: swipe (scroll-snap), arrows, dots, auto-advance
   const sl = $("#slides"), dots = [...document.querySelectorAll("#dots button")];
   const go = (i) => sl.scrollTo({ left: i * sl.clientWidth, behavior: "smooth" });
@@ -742,9 +828,20 @@ async function athletePage(uid) {
   const u = du || d.data();
   const bs = await getDocs(query(collection(db, "boosts"), where("to", "==", uid)));
   let sum = du ? DEMO.boosts(uid) : 0; bs.forEach((x) => (sum += x.data().amount || 0));
-  view.innerHTML = `<div class="card"><div class="row wrap"><div class="av lg">${initial(u.name)}</div><div><h2 style="font-size:26px">${esc(u.name)}${badgeFor(u)}</h2><div class="muted">${G[u.gender]} · ${esc(u.box || "소속 없음")}</div></div></div>
-  <div class="grid g4" style="margin-top:16px"><div class="stat"><b>${Math.round(u.rating)}</b><span>레이팅</span></div><div class="stat"><b>${u.wins || 0}-${u.losses || 0}</b><span>포드 전적</span></div><div class="stat"><b>${u.upsets || 0}</b><span>업셋</span></div><div class="stat"><b>${won(sum)}</b><span>팬 부스트 누적</span></div></div></div>
+  const live = DEMO_ON ? liveRows(u.gender).rows : [], li = live.findIndex((r) => r.uid === uid);
+  const mine = S.user?.uid === uid;
+  view.innerHTML = `<section class="ath">
+    <div class="ath-bg"><img src="assets/kf3/${u.gender === "F" ? "n_mu1" : "g_sne"}.jpg" alt=""></div>
+    <div class="ath-in">
+      <span class="ath-k">${G[u.gender]} · ${esc(u.box || "소속 없음")}${u.defending ? " · 디펜딩 챔피언" : ""}</span>
+      <h1 class="ath-name">${esc(u.name)}</h1>
+      <div class="ath-nums"><div><b data-count="${Math.round(u.rating)}">${Math.round(u.rating)}</b><span>레이팅</span></div><div><b>${u.wins || 0}-${u.losses || 0}</b><span>포드 전적</span></div><div><b data-count="${u.upsets || 0}">${u.upsets || 0}</b><span>업셋</span></div><div><b data-count="${sum}" data-fmt="won">${won(sum)}</b><span>팬 부스트</span></div></div>
+      ${li >= 0 ? `<div class="ath-live"><i></i>${esc(STAGES[0].name)} 실시간 <b>${li + 1}위</b> · ${esc(live[li].score)}</div>` : ""}
+      ${mine ? "" : `<button class="btn onimg" id="mkCard">도전장 만들기</button>`}
+    </div>
+  </section>
   <div class="card cta" style="margin-top:14px"><h3>팬 부스트</h3><p class="muted" style="margin-top:0">응원하는 선수의 상금에 직접 더해져요 (데모 결제).</p><div class="row wrap">${[1000, 5000, 10000].map((a) => `<button class="btn ghost" data-b="${a}">${won(a)}</button>`).join("")}</div></div>`;
+  const mk = $("#mkCard"); if (mk) mk.onclick = () => guard(() => challengeCard({ name: u.name, rating: u.rating }));
   document.querySelectorAll("[data-b]").forEach((b) => (b.onclick = () => { if (needLogin()) return; guard(async () => { await addDoc(collection(db, "boosts"), { to: uid, toName: u.name, from: S.user.uid, amount: Number(b.dataset.b), season: S.seasonId, at: serverTimestamp() }); toast("부스트 완료! " + won(+b.dataset.b)); route(); }); }));
 }
 
